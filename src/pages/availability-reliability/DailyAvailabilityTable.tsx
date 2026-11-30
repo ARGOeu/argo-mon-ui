@@ -1,5 +1,6 @@
 import { availabilityTone, downtimeTone } from './utils/availabilityBadge'
 import type { DailyResultRow } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 const thBase =
   'px-4 py-3 text-xs font-semibold text-muted uppercase tracking-wider whitespace-nowrap'
@@ -10,11 +11,13 @@ const tdBase = 'px-4 py-2 text-center'
 interface DailyAvailabilityTableProps {
   rows: DailyResultRow[]
   showUnknownAndDowntime: boolean
+  thresholds?: ReportThresholds
 }
 
 const DailyAvailabilityTable = ({
   rows,
   showUnknownAndDowntime,
+  thresholds,
 }: DailyAvailabilityTableProps) => {
   const columnWidth = showUnknownAndDowntime ? 'w-1/5' : 'w-1/3'
 
@@ -63,14 +66,14 @@ const DailyAvailabilityTable = ({
                   </td>
                   <td className={tdBase}>
                     <span
-                      className={`${badgeClass} ${availabilityTone(row.availability)}`}
+                      className={`${badgeClass} ${availabilityTone(row.availability, thresholds?.availability)}`}
                     >
                       {row.availability}
                     </span>
                   </td>
                   <td className={tdBase}>
                     <span
-                      className={`${badgeClass} ${availabilityTone(row.reliability)}`}
+                      className={`${badgeClass} ${availabilityTone(row.reliability, thresholds?.reliability)}`}
                     >
                       {row.reliability}
                     </span>
@@ -79,14 +82,14 @@ const DailyAvailabilityTable = ({
                     <>
                       <td className={tdBase}>
                         <span
-                          className={`${badgeClass} ${downtimeTone(row.unknown ?? 0)}`}
+                          className={`${badgeClass} ${downtimeTone(row.unknown ?? 0, thresholds?.unknown)}`}
                         >
                           {row.unknown}
                         </span>
                       </td>
                       <td className={tdBase}>
                         <span
-                          className={`${badgeClass} ${downtimeTone(row.downtime ?? 0)}`}
+                          className={`${badgeClass} ${downtimeTone(row.downtime ?? 0, thresholds?.downtime)}`}
                         >
                           {row.downtime}
                         </span>

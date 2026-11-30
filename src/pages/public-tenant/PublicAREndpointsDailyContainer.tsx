@@ -6,7 +6,10 @@ import AREndpointsDailyContent from '@/pages/availability-reliability/AREndpoint
 import { getMonthRange } from '@/pages/availability-reliability/utils/dateRanges'
 import { isPlatformDomain } from '@/utils/domains'
 import type { PublicTenantOutletContext } from './PublicTenantLayout'
-import { useGetPublicTenantInfo } from '@/hooks/useTenants'
+import {
+  useGetPublicTenantInfo,
+  useGetPublicTenantReports,
+} from '@/hooks/useTenants'
 
 const PublicAREndpointsDailyContainer = () => {
   const { tenantName } = useTenantName()
@@ -20,6 +23,9 @@ const PublicAREndpointsDailyContainer = () => {
     }>()
   const { setLastSelectedReport } =
     useOutletContext<PublicTenantOutletContext>()
+
+  const { data: reports } = useGetPublicTenantReports(tenantName ?? '')
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   useEffect(() => {
     if (reportName) {
@@ -67,6 +73,7 @@ const PublicAREndpointsDailyContainer = () => {
       isLoading={isLoading || isTenantInfoLoading}
       error={error}
       backTo={backTo}
+      thresholds={thresholds}
     />
   )
 }

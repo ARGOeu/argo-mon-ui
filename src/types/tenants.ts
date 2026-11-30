@@ -145,9 +145,17 @@ export type ReportListItem = {
   updated_at: string
   node_report?: boolean
   public?: boolean
+  thresholds?: ReportThresholds
+  topology_schema?: ReportTopologySchema
 }
 
-export type PublicReportItem = { id: string; name: string; node?: boolean }
+export type PublicReportItem = {
+  id: string
+  name: string
+  node?: boolean
+  thresholds?: ReportThresholds
+  topology_schema?: ReportTopologySchema
+}
 
 export type PublicTenantInfo = {
   logo: string
