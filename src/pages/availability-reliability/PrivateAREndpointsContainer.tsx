@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useGetEndpointsAR } from '@/hooks/useAvailabilityReliability'
+import { useGetTenantReports } from '@/hooks/useTenants'
 import { useSelectedTenant } from '@/contexts/selected-tenant'
 import { useParams, useNavigate } from 'react-router-dom'
 import AREndpointsContent from './AREndpointsContent'
@@ -14,6 +15,9 @@ const PrivateAREndpointsContainer = () => {
   const tenantId = id || ''
   const navigate = useNavigate()
   const { tenant: tenantData } = useSelectedTenant()
+
+  const { data: reports } = useGetTenantReports(tenantId)
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   const { startTime, endTime } = useMemo(() => getRecentMonthsRange(), [])
 
@@ -53,6 +57,7 @@ const PrivateAREndpointsContainer = () => {
       error={error}
       onDrillDown={handleDrillDown}
       backTo={`/tenants/${tenantId}/ar-groups/report/${encodeURIComponent(reportName || '')}`}
+      thresholds={thresholds}
     />
   )
 }

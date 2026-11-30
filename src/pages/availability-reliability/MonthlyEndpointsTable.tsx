@@ -2,6 +2,7 @@ import { ArrowUpRightIcon } from '@heroicons/react/16/solid'
 import { availabilityTone } from './utils/availabilityBadge'
 import { formatMonthLabel } from './utils/dateRanges'
 import type { EndpointMonthlyRow } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 const thBase =
   'px-4 py-2.5 text-xs font-semibold text-muted uppercase tracking-wider whitespace-nowrap'
@@ -19,12 +20,14 @@ interface MonthlyEndpointsTableProps {
     endpointName: string,
     month: string,
   ) => void
+  thresholds?: ReportThresholds
 }
 
 const MonthlyEndpointsTable = ({
   rows,
   months,
   onDrillDown,
+  thresholds,
 }: MonthlyEndpointsTableProps) => {
   if (rows.length === 0) {
     return (
@@ -112,12 +115,12 @@ const MonthlyEndpointsTable = ({
                         className={`tooltip ${month === lastMonth ? 'tooltip-left' : ''} group grid ${valueColumns} gap-2 items-center justify-center mx-auto rounded-md border border-transparent px-2 py-1 cursor-pointer bg-transparent transition-all hover:border-line-strong hover:bg-surface-muted`}
                       >
                         <span
-                          className={`${badgeClass} ${availabilityTone(monthly.availability)}`}
+                          className={`${badgeClass} ${availabilityTone(monthly.availability, thresholds?.availability)}`}
                         >
                           {monthly.availability}
                         </span>
                         <span
-                          className={`${badgeClass} ${availabilityTone(monthly.reliability)}`}
+                          className={`${badgeClass} ${availabilityTone(monthly.reliability, thresholds?.reliability)}`}
                         >
                           {monthly.reliability}
                         </span>

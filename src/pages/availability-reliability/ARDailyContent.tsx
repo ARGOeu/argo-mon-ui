@@ -17,6 +17,7 @@ import {
   type CsvField,
 } from '@/utils/csvExport'
 import type { DailyResultRow } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 const noticeContainerClass = 'text-center bg-surface-muted rounded-lg my-4'
 const noticeTextClass = 'text-sm text-subtle italic py-6 px-12'
@@ -32,6 +33,7 @@ export interface ARDailyContentProps {
   isLoading: boolean
   error: Error | null
   backTo: string
+  thresholds?: ReportThresholds
 }
 
 const ARDailyContent = ({
@@ -45,6 +47,7 @@ const ARDailyContent = ({
   isLoading,
   error,
   backTo,
+  thresholds,
 }: ARDailyContentProps) => {
   // Supergroup results have no unknown or downtime values
   const showUnknownAndDowntime = entityLabel === 'Group'
@@ -81,6 +84,7 @@ const ARDailyContent = ({
       reportName: decodeURIComponent(reportName),
       tenantLogoUrl,
       filename: `${sanitizeFilename(decodedName)}-${month}-AR-Daily.pdf`,
+      thresholds: thresholds,
     })
   }
 
@@ -123,6 +127,7 @@ const ARDailyContent = ({
         <DailyAvailabilityTable
           rows={rows}
           showUnknownAndDowntime={showUnknownAndDowntime}
+          thresholds={thresholds}
         />
       )}
     </div>

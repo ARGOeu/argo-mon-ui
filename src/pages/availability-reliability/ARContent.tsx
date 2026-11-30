@@ -42,6 +42,7 @@ import type {
 } from '@/types/availabilityReliability'
 import type { GroupTopologyItem } from '@/types/topology'
 import type { SortDirection } from './MonthlyAvailabilityTable'
+import type { ReportThresholds, ReportTopologySchema } from '@/types/tenants'
 
 const pageSize = 20
 
@@ -84,7 +85,14 @@ export interface ARSupergroupsProps {
 export interface ARContentProps {
   tenantName: string
   tenantLogoUrl?: string
-  reports: Array<{ name: string; public?: boolean }> | undefined
+  reports:
+    | Array<{
+        name: string
+        public?: boolean
+        thresholds?: ReportThresholds
+        topology_schema?: ReportTopologySchema
+      }>
+    | undefined
   selectedReportName: string
   onReportChange: (reportName: string) => void
   groupsData: GroupsAvailabilityReliabilityResponse | undefined
@@ -195,6 +203,12 @@ const ARContent = ({
       ?.groups[0].type || 'Groups'
   const supergroupsTabLabel =
     supergroupTypes.length === 1 ? supergroupTypes[0] : 'Supergroups'
+
+  const entityLabel = supergroups
+    ? supergroupsView
+      ? supergroupsTabLabel
+      : groupsTabLabel
+    : 'Group'
 
   const showTabs = !!supergroups && !isLoading
   const showSupergroupDropdown =
@@ -317,15 +331,19 @@ const ARContent = ({
     await exportGroupArPdf({
       rows: sortedRows,
       months: months.slice(-3),
-      entity,
+      entity: entityLabel,
       tenantName,
       reportName,
       filterNote,
       logoUrl: '/ARGO_LOGO_COLOR_ENG_TITLE.png',
       tenantLogoUrl,
       filename: `${sanitizeFilename(tenantName)}-${sanitizeFilename(reportName)}-AR-${entity}s-Monthly.pdf`,
+      thresholds: thresholds,
     })
   }
+
+  const selectedReport = reports?.find((r) => r.name === selectedReportName)
+  const thresholds = selectedReport?.thresholds
 
   return (
     <div className="page-container mb-8">
@@ -464,6 +482,7 @@ const ARContent = ({
           <MonthlyAvailabilityTable
             rows={paginatedRows}
             months={months}
+            thresholds={thresholds}
             entityLabel={
               supergroups
                 ? supergroupsView

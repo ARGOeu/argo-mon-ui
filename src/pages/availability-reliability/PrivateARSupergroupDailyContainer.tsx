@@ -5,7 +5,7 @@ import ARDailyContent from './ARDailyContent'
 import { supergroupsTabSearch } from './ARContent'
 import { getMonthRange } from './utils/dateRanges'
 import { toSupergroupDailyRows } from './utils/dailyRows'
-import { useGetUserTenantById } from '@/hooks/useTenants'
+import { useGetTenantReports, useGetUserTenantById } from '@/hooks/useTenants'
 
 const PrivateARSupergroupDailyContainer = () => {
   const { id, supergroupName, reportName, month } = useParams<{
@@ -23,6 +23,9 @@ const PrivateARSupergroupDailyContainer = () => {
 
   const { data: tenantData, isLoading: isTenantDataLoading } =
     useGetUserTenantById(tenantId)
+
+  const { data: reports } = useGetTenantReports(tenantId)
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   const {
     data: rawData,
@@ -53,6 +56,7 @@ const PrivateARSupergroupDailyContainer = () => {
       isLoading={isLoading || isTenantDataLoading}
       error={error}
       backTo={`/tenants/${tenantId}/ar-groups/report/${encodeURIComponent(reportName || '')}${supergroupsTabSearch}`}
+      thresholds={thresholds}
     />
   )
 }

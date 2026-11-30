@@ -6,7 +6,10 @@ import AREndpointsContent from '@/pages/availability-reliability/AREndpointsCont
 import { getRecentMonthsRange } from '@/pages/availability-reliability/utils/dateRanges'
 import { isPlatformDomain } from '@/utils/domains'
 import type { PublicTenantOutletContext } from './PublicTenantLayout'
-import { useGetPublicTenantInfo } from '@/hooks/useTenants'
+import {
+  useGetPublicTenantInfo,
+  useGetPublicTenantReports,
+} from '@/hooks/useTenants'
 
 const PublicAREndpointsContainer = () => {
   const { tenantName } = useTenantName()
@@ -19,6 +22,9 @@ const PublicAREndpointsContainer = () => {
   const navigate = useNavigate()
   const { setLastSelectedReport } =
     useOutletContext<PublicTenantOutletContext>()
+
+  const { data: reports } = useGetPublicTenantReports(tenantName ?? '')
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   useEffect(() => {
     if (reportName) {
@@ -68,6 +74,7 @@ const PublicAREndpointsContainer = () => {
       error={error}
       onDrillDown={handleDrillDown}
       backTo={`${basePath}/report/${encodeURIComponent(reportName || '')}`}
+      thresholds={thresholds}
     />
   )
 }

@@ -19,6 +19,7 @@ import {
   type CsvField,
 } from '@/utils/csvExport'
 import type { EndpointsARResponse } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 const noticeContainerClass = 'text-center bg-surface-muted rounded-lg my-4'
 const noticeTextClass = 'text-sm text-subtle italic py-6 px-12'
@@ -34,6 +35,7 @@ export interface AREndpointsDailyContentProps {
   isLoading: boolean
   error: Error | null
   backTo: string
+  thresholds?: ReportThresholds
 }
 
 const AREndpointsDailyContent = ({
@@ -47,6 +49,7 @@ const AREndpointsDailyContent = ({
   isLoading,
   error,
   backTo,
+  thresholds,
 }: AREndpointsDailyContentProps) => {
   const rows = useMemo(() => {
     if (!endpointData) {
@@ -107,6 +110,7 @@ const AREndpointsDailyContent = ({
       reportName: decodeURIComponent(reportName),
       tenantLogoUrl,
       filename: `${sanitizeFilename(decodedService)}-${sanitizeFilename(decodedEndpoint)}-${month}-AR-Daily.pdf`,
+      thresholds: thresholds,
     })
   }
 
@@ -152,7 +156,11 @@ const AREndpointsDailyContent = ({
       ) : error ? (
         <ErrorDisplay error={error} context="daily endpoint results" />
       ) : (
-        <DailyAvailabilityTable rows={rows} showUnknownAndDowntime />
+        <DailyAvailabilityTable
+          rows={rows}
+          showUnknownAndDowntime
+          thresholds={thresholds}
+        />
       )}
     </div>
   )

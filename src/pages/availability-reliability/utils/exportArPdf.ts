@@ -2,6 +2,7 @@ import jsPDF from 'jspdf'
 import autoTable, { type CellHookData, type UserOptions } from 'jspdf-autotable'
 import { formatMonthLabel } from './dateRanges'
 import type { GroupAvailabilityReliability } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 // default header color
 const brandColor: [number, number, number] = [37, 99, 235]
@@ -56,23 +57,26 @@ const fitLogo = (logo: LoadedLogo) => {
   return { width, height: width * ratio }
 }
 
-const goodThreshold = 99.5
-const warnThreshold = 95
+// Used only when the report has no thresholds
+const defaultAvailabilityThreshold = 95
 
-type Tone = 'good' | 'warn' | 'bad'
+type Tone = 'good' | 'bad'
 
-const toneFor = (value: number): Tone =>
-  value >= goodThreshold ? 'good' : value >= warnThreshold ? 'warn' : 'bad'
+// Red below the threshold, green otherwise.
+const toneFor = (
+  value: number,
+  threshold = defaultAvailabilityThreshold,
+): Tone => (Number.isNaN(value) || value < threshold ? 'bad' : 'good')
 
-const downtimeToneFor = (value: number): Tone =>
-  value <= 0 ? 'good' : value <= 1 ? 'warn' : 'bad'
+// Red above the threshold (default 0), green otherwise.
+const downtimeToneFor = (value: number, threshold = 0): Tone =>
+  Number.isNaN(value) || value > threshold ? 'bad' : 'good'
 
 const toneStyles: Record<
   Tone,
   { fill: [number, number, number]; text: [number, number, number] }
 > = {
   good: { fill: [236, 253, 245], text: [5, 150, 105] },
-  warn: { fill: [255, 251, 235], text: [217, 119, 6] },
   bad: { fill: [254, 242, 242], text: [220, 38, 38] },
 }
 
@@ -257,12 +261,14 @@ export interface ExportArTablePdfParams {
   filterNote?: string
   logoUrl?: string
   tenantLogoUrl?: string
+  thresholds?: ReportThresholds
 }
 
 const exportArTablePdf = ({
   rows,
   months,
   labelColumns,
+  thresholds,
   ...page
 }: ExportArTablePdfParams): Promise<void> => {
   const labelCount = labelColumns.length
@@ -307,7 +313,12 @@ const exportArTablePdf = ({
           }
           data.cell.styles.halign = 'center'
           if (data.section === 'body' && typeof data.cell.raw === 'number') {
-            applyTone(data, toneFor(data.cell.raw))
+            // After the label columns the values alternate Av, Re
+            const threshold =
+              (data.column.index - labelCount) % 2 === 0
+                ? thresholds?.availability
+                : thresholds?.reliability
+            applyTone(data, toneFor(data.cell.raw, threshold))
           }
         },
       }),
@@ -325,6 +336,7 @@ export interface ExportGroupArPdfParams {
   filterNote?: string
   logoUrl?: string
   tenantLogoUrl?: string
+  thresholds?: ReportThresholds
 }
 
 export const exportGroupArPdf = ({
@@ -357,6 +369,7 @@ export interface ExportEndpointArPdfParams {
   filterNote?: string
   logoUrl?: string
   tenantLogoUrl?: string
+  thresholds?: ReportThresholds
 }
 
 export const exportEndpointArPdf = ({
@@ -395,17 +408,20 @@ export interface ExportDailyArPdfParams {
   filename: string
   logoUrl?: string
   tenantLogoUrl?: string
+  thresholds?: ReportThresholds
 }
 
 interface ExportDailyTablePdfParams
   extends Omit<RenderArPdfParams, 'addTable'> {
   rows: DailyArRow[]
   showUnknownAndDowntime: boolean
+  thresholds?: ReportThresholds
 }
 
 const exportDailyTablePdf = ({
   rows,
   showUnknownAndDowntime,
+  thresholds,
   ...page
 }: ExportDailyTablePdfParams): Promise<void> =>
   renderArPdf({
@@ -443,12 +459,16 @@ const exportDailyTablePdf = ({
           }
           data.cell.styles.halign = 'center'
           if (data.section === 'body' && typeof data.cell.raw === 'number') {
-            applyTone(
-              data,
-              data.column.index <= 2
-                ? toneFor(data.cell.raw)
-                : downtimeToneFor(data.cell.raw),
-            )
+            const value = data.cell.raw
+            const tone =
+              data.column.index === 1
+                ? toneFor(value, thresholds?.availability)
+                : data.column.index === 2
+                  ? toneFor(value, thresholds?.reliability)
+                  : data.column.index === 3
+                    ? downtimeToneFor(value, thresholds?.unknown)
+                    : downtimeToneFor(value, thresholds?.downtime)
+            applyTone(data, tone)
           }
         },
       }),
@@ -478,6 +498,7 @@ export interface ExportEndpointDailyArPdfParams {
   filename: string
   logoUrl?: string
   tenantLogoUrl?: string
+  thresholds?: ReportThresholds
 }
 
 export const exportEndpointDailyArPdf = ({

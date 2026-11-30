@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom'
 import ARDailyContent from './ARDailyContent'
 import { getMonthRange } from './utils/dateRanges'
 import { toGroupDailyRows } from './utils/dailyRows'
-import { useGetUserTenantById } from '@/hooks/useTenants'
+import { useGetTenantReports, useGetUserTenantById } from '@/hooks/useTenants'
 
 const PrivateARDailyContainer = () => {
   const { id, groupName, reportName, month } = useParams<{
@@ -17,6 +17,9 @@ const PrivateARDailyContainer = () => {
 
   const { data: tenantData, isLoading: isTenantDataLoading } =
     useGetUserTenantById(tenantId)
+
+  const { data: reports } = useGetTenantReports(tenantId)
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   const { startTime, endTime } = useMemo(
     () => (month ? getMonthRange(month) : { startTime: '', endTime: '' }),
@@ -52,6 +55,7 @@ const PrivateARDailyContainer = () => {
       isLoading={isLoading || isTenantDataLoading}
       error={error}
       backTo={`/tenants/${tenantId}/ar-groups/report/${encodeURIComponent(reportName || '')}`}
+      thresholds={thresholds}
     />
   )
 }

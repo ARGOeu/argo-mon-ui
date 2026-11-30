@@ -7,7 +7,10 @@ import { getMonthRange } from '@/pages/availability-reliability/utils/dateRanges
 import { toGroupDailyRows } from '@/pages/availability-reliability/utils/dailyRows'
 import { isPlatformDomain } from '@/utils/domains'
 import type { PublicTenantOutletContext } from './PublicTenantLayout'
-import { useGetPublicTenantInfo } from '@/hooks/useTenants'
+import {
+  useGetPublicTenantInfo,
+  useGetPublicTenantReports,
+} from '@/hooks/useTenants'
 
 const PublicARDailyContainer = () => {
   const { tenantName } = useTenantName()
@@ -22,6 +25,9 @@ const PublicARDailyContainer = () => {
   }>()
   const { setLastSelectedReport } =
     useOutletContext<PublicTenantOutletContext>()
+
+  const { data: reports } = useGetPublicTenantReports(tenantName ?? '')
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   useEffect(() => {
     if (reportName) {
@@ -67,6 +73,7 @@ const PublicARDailyContainer = () => {
       isLoading={isLoading || isTenantInfoLoading}
       error={error}
       backTo={backTo}
+      thresholds={thresholds}
     />
   )
 }

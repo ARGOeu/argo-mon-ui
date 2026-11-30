@@ -3,7 +3,7 @@ import { useGetEndpointAR } from '@/hooks/useAvailabilityReliability'
 import { useParams } from 'react-router-dom'
 import AREndpointsDailyContent from './AREndpointsDailyContent'
 import { getMonthRange } from './utils/dateRanges'
-import { useGetUserTenantById } from '@/hooks/useTenants'
+import { useGetTenantReports, useGetUserTenantById } from '@/hooks/useTenants'
 
 const PrivateAREndpointsDailyContainer = () => {
   const { id, groupName, reportName, serviceName, endpointName, month } =
@@ -24,6 +24,9 @@ const PrivateAREndpointsDailyContainer = () => {
 
   const { data: tenantData, isLoading: isTenantDataLoading } =
     useGetUserTenantById(tenantId)
+
+  const { data: reports } = useGetTenantReports(tenantId)
+  const thresholds = reports?.find((r) => r.name === reportName)?.thresholds
 
   const {
     data: endpointData,
@@ -53,6 +56,7 @@ const PrivateAREndpointsDailyContainer = () => {
       isLoading={isLoading || isTenantDataLoading}
       error={error}
       backTo={`/tenants/${tenantId}/ar-groups/${encodeURIComponent(groupName || '')}/report/${encodeURIComponent(reportName || '')}/endpoints`}
+      thresholds={thresholds}
     />
   )
 }

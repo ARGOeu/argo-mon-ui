@@ -21,6 +21,7 @@ import {
   type CsvField,
 } from '@/utils/csvExport'
 import type { EndpointsARResponse } from '@/types/availabilityReliability'
+import type { ReportThresholds } from '@/types/tenants'
 
 const pageSize = 20
 const noticeContainerClass = 'text-center bg-surface-muted rounded-lg my-4'
@@ -40,6 +41,7 @@ export interface AREndpointsContentProps {
     month: string,
   ) => void
   backTo: string
+  thresholds?: ReportThresholds
 }
 
 const AREndpointsContent = ({
@@ -52,6 +54,7 @@ const AREndpointsContent = ({
   error,
   onDrillDown,
   backTo,
+  thresholds,
 }: AREndpointsContentProps) => {
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -156,6 +159,7 @@ const AREndpointsContent = ({
       reportName: decodedReportName,
       filterNote: search ? `Search: "${search}"` : undefined,
       filename: `${sanitizeFilename(tenantName)}-${sanitizeFilename(decodedGroupName)}-AR-Endpoints-Monthly.pdf`,
+      thresholds: thresholds,
     })
   }
 
@@ -231,6 +235,7 @@ const AREndpointsContent = ({
             rows={paginatedRows}
             months={months}
             onDrillDown={onDrillDown}
+            thresholds={thresholds}
           />
           <Pagination
             currentPage={currentPage}
