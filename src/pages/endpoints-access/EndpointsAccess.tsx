@@ -5,6 +5,7 @@ import {
   useGetRoleAssignedEndpoints,
   useGetAssignedEndpoints,
   useAssignEndpointsToRoleMutation,
+  useDeleteRoleMutation,
 } from '@/hooks/useSecuredEndpoints'
 import { useRoleActionsManager } from './hooks/useRoleActionsManager'
 import { toast } from 'sonner'
@@ -13,10 +14,13 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import RoleListPanel from './RoleListPanel'
 import RoleDetailsPanel from './RoleDetailsPanel'
+import type { Role } from '@/types/securedEndpoints'
 
 const EndpointsAccess = () => {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null)
   const [pendingRoleId, setPendingRoleId] = useState<string | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [roleToDelete, setRoleToDelete] = useState<Role | null>(null)
 
   useEffect(() => {
     const main = document.querySelector('main')
@@ -68,6 +72,8 @@ const EndpointsAccess = () => {
   const { mutate: saveRoleActions, isPending: isMutating } =
     useAssignEndpointsToRoleMutation()
 
+  const { mutate: deleteRole, isPending: isDeleting } = useDeleteRoleMutation()
+
   const roleAssignments = useMemo(
     () => roleAssignmentsData?.assignments?.[0]?.secured_endpoints ?? [],
     [roleAssignmentsData],
@@ -100,8 +106,8 @@ const EndpointsAccess = () => {
   const roles = useMemo(() => rolesData?.content ?? [], [rolesData])
 
   useEffect(() => {
-    if (!selectedRoleId && roles.length > 0) {
-      setSelectedRoleId(roles[0].id)
+    if (!roles.some((r) => r.id === selectedRoleId)) {
+      setSelectedRoleId(roles[0]?.id ?? null)
     }
   }, [selectedRoleId, roles])
 
@@ -127,6 +133,36 @@ const EndpointsAccess = () => {
 
   const handleCancelRoleSwitch = () => {
     setPendingRoleId(null)
+  }
+
+  const handleDeleteRoleClick = (role: Role) => {
+    setRoleToDelete(role)
+    setDeleteDialogOpen(true)
+  }
+
+  const handleDeleteRoleConfirm = () => {
+    if (!roleToDelete) {
+      return
+    }
+
+    deleteRole(
+      { roleId: roleToDelete.id },
+      {
+        onSuccess: (data) => {
+          toast.success(data.message || 'Role deleted successfully')
+          setDeleteDialogOpen(false)
+          setRoleToDelete(null)
+        },
+        onError: (err) => {
+          toast.error(`Failed to delete role: ${err.message}`)
+        },
+      },
+    )
+  }
+
+  const handleDeleteRoleCancel = () => {
+    setDeleteDialogOpen(false)
+    setRoleToDelete(null)
   }
 
   const handleSubmitActions = () => {
@@ -166,6 +202,35 @@ const EndpointsAccess = () => {
         onCancel={handleCancelRoleSwitch}
       />
 
+      <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        title="Delete Role"
+        message={
+          roleToDelete ? (
+            <>
+              Are you sure you want to delete the role{' '}
+              <strong className="break-words">
+                {roleToDelete.attributes?.preferred_name?.[0] ??
+                  roleToDelete.name}
+              </strong>
+              ? Every user who has this role will lose it.
+              <br />
+              <span className="text-amber-600 font-medium">
+                This action cannot be undone.
+              </span>
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        typeToConfirm={roleToDelete?.name}
+        isPending={isDeleting}
+        onConfirm={handleDeleteRoleConfirm}
+        onCancel={handleDeleteRoleCancel}
+      />
+
       {isLoading ? (
         <div className="loading-container">
           <LoadingSpinner size="md" />
@@ -177,6 +242,7 @@ const EndpointsAccess = () => {
               roles={roles}
               selectedRoleId={selectedRoleId}
               onSelectRole={handleSelectRole}
+              onDeleteRole={handleDeleteRoleClick}
               actionCounts={actionCounts}
               error={rolesError}
             />

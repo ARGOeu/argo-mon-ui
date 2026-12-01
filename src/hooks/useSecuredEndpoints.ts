@@ -14,6 +14,7 @@ import {
   createRole,
   fetchRoleMetadata,
   updateRoleAttributes,
+  deleteRole,
 } from '@/api/securedEndpoints'
 import type {
   SecuredEndpointsPage,
@@ -180,6 +181,27 @@ export const useUpdateRoleAttributesMutation = () => {
     },
     onError: (error) => {
       console.error('Update role attributes error:', error)
+    },
+  })
+}
+
+export const useDeleteRoleMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<ApiMessageResponse, Error, { roleId: string }>({
+    mutationFn: ({ roleId }: { roleId: string }) => {
+      if (!token) throw new Error('No authentication token available')
+      if (!roleId) throw new Error('Role ID is required')
+      return deleteRole(roleId, token)
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['roles'] }),
+        queryClient.invalidateQueries({ queryKey: ['assigned-endpoints'] }),
+      ]),
+    onError: (error) => {
+      console.error('Delete role error:', error)
     },
   })
 }

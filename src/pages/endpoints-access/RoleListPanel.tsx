@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PlusIcon } from '@heroicons/react/20/solid'
-import { PencilSquareIcon } from '@heroicons/react/16/solid'
+import { PencilSquareIcon, TrashIcon } from '@heroicons/react/16/solid'
 import ErrorDisplay from '@/components/ErrorDisplay'
 import IconButton from '@/components/IconButton'
 import RoleForm from './RoleForm'
@@ -10,6 +10,7 @@ interface RoleListPanelProps {
   roles: Role[]
   selectedRoleId: string | null
   onSelectRole: (roleId: string) => void
+  onDeleteRole: (role: Role) => void
   actionCounts: Record<string, number>
   error?: Error | null
 }
@@ -18,6 +19,7 @@ const RoleListPanel = ({
   roles,
   selectedRoleId,
   onSelectRole,
+  onDeleteRole,
   actionCounts,
   error,
 }: RoleListPanelProps) => {
@@ -115,6 +117,12 @@ const RoleListPanel = ({
                   label="Edit role attributes"
                   onClick={() => handleEditClick(role)}
                   className="text-muted shrink-0 !p-0"
+                />
+                <IconButton
+                  icon={<TrashIcon className="size-4" />}
+                  label="Delete role"
+                  onClick={() => onDeleteRole(role)}
+                  className="text-red-600 hover:text-red-700 shrink-0 !p-0"
                 />
               </div>
             )

@@ -76,7 +76,8 @@ const ConfirmDialog = ({
           {typeToConfirm && (
             <div className="mt-3">
               <p className="text-sm text-muted mb-1.5">
-                Type <strong>{typeToConfirm}</strong> {confirmSuffix}
+                Type <strong className="break-words">{typeToConfirm}</strong>{' '}
+                {confirmSuffix}
               </p>
               <input
                 type="text"
