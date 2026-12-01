@@ -208,3 +208,27 @@ export const createRole = async (
 
   return response.json()
 }
+
+export const deleteRole = async (
+  roleId: string,
+  token: string,
+): Promise<ApiMessageResponse> => {
+  const response = await fetch(`${BACKEND_API}/roles/${roleId}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.errors?.[0] ||
+        errorData.message ||
+        `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  return response.json()
+}
