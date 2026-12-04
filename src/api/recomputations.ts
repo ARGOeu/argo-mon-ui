@@ -1,0 +1,122 @@
+import type {
+  CreatedRecomputation,
+  Recomputation,
+  RecomputationElement,
+  RecomputationRequest,
+} from '@/types/recomputations'
+
+const BACKEND_API = import.meta.env.VITE_BACKEND_URI
+
+export const fetchRecomputationElements = async (
+  tenantId: string,
+  reportId: string,
+  token: string,
+): Promise<RecomputationElement[]> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/report/${reportId}/recomputation-elements`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  return response.json()
+}
+
+export const fetchRecomputation = async (
+  tenantId: string,
+  recomputationId: string,
+  token: string,
+): Promise<Recomputation> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { data: Recomputation } = await response.json()
+  return body.data
+}
+
+export const createRecomputation = async (
+  tenantId: string,
+  data: RecomputationRequest,
+  token: string,
+): Promise<CreatedRecomputation> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    const error = new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    ) as Error & { errors?: string[] }
+    error.errors = errorData.errors || []
+    throw error
+  }
+
+  const body: { data: CreatedRecomputation } = await response.json()
+  return body.data
+}
+
+export const updateRecomputation = async (
+  tenantId: string,
+  recomputationId: string,
+  data: RecomputationRequest,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    const error = new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    ) as Error & { errors?: string[] }
+    error.errors = errorData.errors || []
+    throw error
+  }
+
+  const body: { status?: { message?: string } } = await response.json()
+  return body.status?.message ?? ''
+}
