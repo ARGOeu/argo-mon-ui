@@ -16,6 +16,10 @@ import BuildStatusPage from './pages/build-status-page'
 import TenantStatusPages from './pages/status-pages'
 import { TenantDowntimes, CreateDowntime } from './pages/tenant-downtimes'
 import {
+  TenantRecomputations,
+  CreateRecomputation,
+} from './pages/tenant-recomputations'
+import {
   TenantIncidents,
   CreateIncident,
   IncidentDetail,
@@ -412,6 +416,30 @@ function PlatformRoutes() {
               <AuthProtected>
                 <CreateDowntime />
               </AuthProtected>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations"
+            element={
+              <ProtectedRoute requiredRoles={[SUPER_ADMIN_ROLE]}>
+                <TenantRecomputations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/create"
+            element={
+              <ProtectedRoute requiredRoles={[SUPER_ADMIN_ROLE]}>
+                <CreateRecomputation />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/:recomputationId/edit"
+            element={
+              <ProtectedRoute requiredRoles={[SUPER_ADMIN_ROLE]}>
+                <CreateRecomputation />
+              </ProtectedRoute>
             }
           />
           <Route

@@ -1,0 +1,140 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/auth/useAuth'
+import {
+  createRecomputation,
+  fetchRecomputation,
+  fetchRecomputationElements,
+  updateRecomputation,
+} from '@/api/recomputations'
+import type {
+  CreatedRecomputation,
+  Recomputation,
+  RecomputationElement,
+  RecomputationRequest,
+} from '@/types/recomputations'
+
+export const useGetRecomputationElements = (
+  tenantId: string,
+  reportId: string,
+  enabled: boolean = true,
+) => {
+  const { token } = useAuth()
+
+  return useQuery<RecomputationElement[], Error>({
+    queryKey: ['recomputation-elements', tenantId, reportId],
+    queryFn: () => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!reportId) {
+        throw new Error('Report ID is required')
+      }
+      return fetchRecomputationElements(tenantId, reportId, token)
+    },
+    retry: false,
+    enabled: enabled && !!token && !!tenantId && !!reportId,
+  })
+}
+
+export const useGetRecomputation = (
+  tenantId: string,
+  recomputationId: string,
+  enabled: boolean = true,
+) => {
+  const { token } = useAuth()
+
+  return useQuery<Recomputation, Error>({
+    queryKey: ['recomputation', tenantId, recomputationId],
+    queryFn: () => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      return fetchRecomputation(tenantId, recomputationId, token)
+    },
+    retry: false,
+    enabled: enabled && !!token && !!tenantId && !!recomputationId,
+  })
+}
+
+export const useCreateRecomputationMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    CreatedRecomputation,
+    Error,
+    { tenantId: string; data: RecomputationRequest }
+  >({
+    mutationFn: ({
+      tenantId,
+      data,
+    }: {
+      tenantId: string
+      data: RecomputationRequest
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      return createRecomputation(tenantId, data, token)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recomputations'] })
+    },
+    onError: (error) => {
+      console.error('Recomputation create error:', error)
+    },
+  })
+}
+
+export const useUpdateRecomputationMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    { tenantId: string; recomputationId: string; data: RecomputationRequest }
+  >({
+    mutationFn: ({
+      tenantId,
+      recomputationId,
+      data,
+    }: {
+      tenantId: string
+      recomputationId: string
+      data: RecomputationRequest
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      return updateRecomputation(tenantId, recomputationId, data, token)
+    },
+    onSuccess: (_, { tenantId, recomputationId }) => {
+      queryClient.invalidateQueries({ queryKey: ['recomputations'] })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation', tenantId, recomputationId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation update error:', error)
+    },
+  })
+}

@@ -3,6 +3,7 @@ import { useGetUserInvitations } from '@/hooks/useInvitations'
 import { useGetPerformanceSettings } from '@/hooks/useSettings'
 import { SUPER_ADMIN_ROLE } from '@/auth/roles'
 import {
+  ArrowPathIcon,
   RectangleStackIcon,
   UserGroupIcon,
   UsersIcon,
@@ -104,6 +105,12 @@ const tenantNavItems: TenantNavItem[] = [
     label: 'Downtimes',
     icon: WrenchScrewdriverIcon,
     requiredRoles: ['tenant_admin'],
+  },
+  {
+    path: 'recomputations',
+    label: 'Recomputations',
+    icon: ArrowPathIcon,
+    requiredRoles: [SUPER_ADMIN_ROLE],
   },
   {
     path: 'performance',
