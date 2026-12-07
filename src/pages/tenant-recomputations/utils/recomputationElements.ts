@@ -1,3 +1,4 @@
+import { stripIdSuffix } from '@/utils/cleanup'
 import type { RecomputationElement } from '@/types/recomputations'
 
 export type ElementField = 'metric' | 'group' | 'service' | 'hostname'
@@ -289,9 +290,15 @@ export const describeValueList = (
 ): string =>
   elementFields
     .flatMap((field) => {
-      const names = values
-        .filter((item) => item.field === field)
-        .map((item) => item.value)
+      const names = Array.from(
+        new Set(
+          values
+            .filter((item) => item.field === field)
+            .map((item) =>
+              field === 'hostname' ? stripIdSuffix(item.value) : item.value,
+            ),
+        ),
+      )
       return names.length > 0 ? [describeNames(field, names, maxNames)] : []
     })
     .join('; ')

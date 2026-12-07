@@ -109,6 +109,14 @@ export const parseDateTimeText = (text: string): ParsedDateTimeText => {
   }
 }
 
+export const formatApiDateTime = (value?: string): string => {
+  const isoText = (value ?? '')
+    .trim()
+    .replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/, '$1T$2Z')
+
+  return formatDateTimeText(toDatetimeLocalUTC(isoText))
+}
+
 // Reads a pasted ISO date or date and time as dd/mm/yyyy hh:mm[:ss] in UTC
 export const normalizePastedDateTime = (raw: string): string | null => {
   const match = isoPattern.exec(raw.trim())

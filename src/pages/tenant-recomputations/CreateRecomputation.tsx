@@ -500,7 +500,9 @@ const CreateRecomputation = () => {
           <LoadingSpinner size="md" />
         </div>
       ) : recomputationError ? (
-        <ErrorDisplay error={recomputationError} context="recomputation" />
+        <div className="mt-6">
+          <ErrorDisplay error={recomputationError} context="recomputation" />
+        </div>
       ) : (
         <div className="@container mt-4">
           <form

@@ -77,6 +77,14 @@ export type Recomputation = {
   history: RecomputationHistoryItem[] | null
 }
 
+export type RecomputationsResponse = {
+  content: Recomputation[]
+  size_of_page: number
+  number_of_page: number
+  total_elements: number
+  total_pages: number
+}
+
 export type CreatedRecomputation = {
   id: string
 }

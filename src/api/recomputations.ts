@@ -3,9 +3,41 @@ import type {
   Recomputation,
   RecomputationElement,
   RecomputationRequest,
+  RecomputationsResponse,
 } from '@/types/recomputations'
 
 const BACKEND_API = import.meta.env.VITE_BACKEND_URI
+
+export const fetchRecomputations = async (
+  tenantId: string,
+  page: number,
+  size: number,
+  reportId: string,
+  token: string,
+): Promise<RecomputationsResponse> => {
+  const reportParam = reportId
+    ? `&report-id=${encodeURIComponent(reportId)}`
+    : ''
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations?page=${page}&size=${size}${reportParam}`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  return response.json()
+}
 
 export const fetchRecomputationElements = async (
   tenantId: string,
@@ -119,4 +151,31 @@ export const updateRecomputation = async (
 
   const body: { status?: { message?: string } } = await response.json()
   return body.status?.message ?? ''
+}
+
+export const deleteRecomputation = async (
+  tenantId: string,
+  recomputationId: string,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { message?: string } = await response.json()
+  return body.message ?? ''
 }
