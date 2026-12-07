@@ -3,12 +3,12 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { PencilSquareIcon, TrashIcon } from '@heroicons/react/16/solid'
 import Badge from '@/components/Badge'
 import IconButton from '@/components/IconButton'
+import { stripIdSuffix } from '@/utils/cleanup'
 import { formatDateTime } from '@/utils/formatDateTime'
 import {
   downtimeSeverityBadgeClass,
   downtimeClassificationBadgeClass,
 } from './utils/downtimeBadges'
-import { stripHostnameSuffix } from './utils/downtimeHostname'
 import type { Downtime } from '@/types/downtimes'
 
 interface DowntimeCardProps {
@@ -86,7 +86,7 @@ const DowntimeCard = ({
                 {downtime.services.map((service) => (
                   <li key={service.id}>
                     <span className="text-foreground">
-                      {stripHostnameSuffix(service.hostname)}
+                      {stripIdSuffix(service.hostname)}
                     </span>{' '}
                     <span className="text-subtle">· {service.service}</span>
                   </li>

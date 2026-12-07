@@ -3,7 +3,7 @@ import { useGetTopologyEndpoints } from '@/hooks/useTopology'
 import { CheckIcon, XMarkIcon } from '@heroicons/react/16/solid'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import SearchInput from '@/components/SearchInput'
-import { stripHostnameSuffix } from './utils/downtimeHostname'
+import { stripIdSuffix } from '@/utils/cleanup'
 import type { DowntimeServiceRequest } from '@/types/downtimes'
 import type { EndpointTopologyItem } from '@/types/topology'
 
@@ -147,7 +147,7 @@ const ServicesPicker = ({
             const matchedEndpoint =
               s.index !== undefined ? endpoints?.[s.index] : undefined
             const chipHostname = s.hostname || matchedEndpoint?.tags?.hostname
-            const displayHostname = stripHostnameSuffix(chipHostname)
+            const displayHostname = stripIdSuffix(chipHostname ?? '')
             const chipLabel = `${displayHostname} · ${s.service}`
 
             return (

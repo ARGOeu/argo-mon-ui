@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/auth/useAuth'
 import {
   createRecomputation,
+  deleteRecomputation,
   fetchRecomputation,
   fetchRecomputationElements,
+  fetchRecomputations,
   updateRecomputation,
 } from '@/api/recomputations'
 import type {
@@ -11,7 +13,33 @@ import type {
   Recomputation,
   RecomputationElement,
   RecomputationRequest,
+  RecomputationsResponse,
 } from '@/types/recomputations'
+
+export const useGetRecomputations = (
+  tenantId: string,
+  page: number = 1,
+  size: number = 10,
+  reportId: string = '',
+  enabled: boolean = true,
+) => {
+  const { token } = useAuth()
+
+  return useQuery<RecomputationsResponse, Error>({
+    queryKey: ['recomputations', tenantId, page, size, reportId],
+    queryFn: () => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      return fetchRecomputations(tenantId, page, size, reportId, token)
+    },
+    retry: false,
+    enabled: enabled && !!token && !!tenantId,
+  })
+}
 
 export const useGetRecomputationElements = (
   tenantId: string,
@@ -135,6 +163,45 @@ export const useUpdateRecomputationMutation = () => {
     },
     onError: (error) => {
       console.error('Recomputation update error:', error)
+    },
+  })
+}
+
+export const useDeleteRecomputationMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    { tenantId: string; recomputationId: string }
+  >({
+    mutationFn: ({
+      tenantId,
+      recomputationId,
+    }: {
+      tenantId: string
+      recomputationId: string
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      return deleteRecomputation(tenantId, recomputationId, token)
+    },
+    onSuccess: (_, { tenantId, recomputationId }) => {
+      queryClient.invalidateQueries({ queryKey: ['recomputations'] })
+      queryClient.removeQueries({
+        queryKey: ['recomputation', tenantId, recomputationId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation delete error:', error)
     },
   })
 }

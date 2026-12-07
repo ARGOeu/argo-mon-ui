@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { stripIdSuffix } from '@/utils/cleanup'
 import { XMarkIcon } from '@heroicons/react/16/solid'
 import IconButton from '@/components/IconButton'
 import ElementFieldSelect from './ElementFieldSelect'
@@ -123,6 +124,7 @@ const SelectionItem = ({
             values={fieldValues.hostname}
             placeholder="Any hostname"
             disabled={isDisabled}
+            getLabel={stripIdSuffix}
             onChange={(value) => onChange('hostname', value)}
           />
           {children}

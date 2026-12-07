@@ -11,6 +11,9 @@ interface ElementFieldSelectProps {
   onChange: (value: string) => void
 }
 
+const lockedClass =
+  'pointer-events-none [&_input]:opacity-100 [&_input]:text-body [&_input]:pr-3 [&_svg]:hidden'
+
 const ElementFieldSelect = ({
   label,
   value,
@@ -30,7 +33,7 @@ const ElementFieldSelect = ({
   ]
 
   return (
-    <div className="flex flex-col min-w-0">
+    <div className={`flex flex-col min-w-0 ${disabled ? lockedClass : ''}`}>
       <label className="text-sm font-medium text-body mb-1">
         {label} {required && <span className="required">*</span>}
       </label>
