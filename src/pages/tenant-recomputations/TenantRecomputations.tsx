@@ -8,7 +8,7 @@ import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import Button from '@/components/Button'
 import ConfirmDialog from '@/components/ConfirmDialog'
-import DataTable, { thBase } from '@/components/DataTable'
+import DataTable, { SortableColumnHeader, thBase } from '@/components/DataTable'
 import ErrorDisplay from '@/components/ErrorDisplay'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import PageHeader from '@/components/PageHeader'
@@ -16,8 +16,16 @@ import Pagination from '@/components/Pagination'
 import SelectDropdown from '@/components/SelectDropdown'
 import RecomputationRow from './RecomputationRow'
 import { formatApiDateTime } from './utils/dateTimeText'
+import {
+  defaultRecomputationSort,
+  getNextRecomputationSort,
+} from './utils/recomputationSort'
 import type { SelectOption } from '@/components/SelectDropdown'
-import type { Recomputation } from '@/types/recomputations'
+import type {
+  Recomputation,
+  RecomputationSort,
+  RecomputationSortField,
+} from '@/types/recomputations'
 
 const pageSize = 10
 
@@ -25,6 +33,7 @@ const TenantRecomputations = () => {
   const { id: tenantId } = useParams<{ id: string }>()
   const [currentPage, setCurrentPage] = useState(1)
   const [reportId, setReportId] = useState('')
+  const [sort, setSort] = useState<RecomputationSort | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [recomputationToDelete, setRecomputationToDelete] =
     useState<Recomputation | null>(null)
@@ -39,16 +48,24 @@ const TenantRecomputations = () => {
     })),
   ]
 
+  const requestedSort = sort ?? defaultRecomputationSort
   const { data, isLoading, error } = useGetRecomputations(
     tenantId ?? '',
     currentPage,
     pageSize,
     reportId,
+    requestedSort.field,
+    requestedSort.order,
   )
   const deleteMutation = useDeleteRecomputationMutation()
 
   const handleReportChange = (value: string) => {
     setReportId(value)
+    setCurrentPage(1)
+  }
+
+  const handleSortClick = (field: RecomputationSortField) => {
+    setSort((prev) => getNextRecomputationSort(prev, field))
     setCurrentPage(1)
   }
 
@@ -178,10 +195,26 @@ const TenantRecomputations = () => {
             <thead className="bg-surface-strong border-b border-line">
               <tr>
                 <th className={thBase}>Report</th>
-                <th className={thBase}>Period (UTC)</th>
+                <th className={thBase}>
+                  <SortableColumnHeader
+                    isActive={sort?.field === 'start_time'}
+                    isAscending={sort?.order === 'ASC'}
+                    onClick={() => handleSortClick('start_time')}
+                  >
+                    Period (UTC)
+                  </SortableColumnHeader>
+                </th>
                 <th className={thBase}>Reason</th>
                 <th className={thBase}>Requester</th>
-                <th className={thBase}>Created (UTC)</th>
+                <th className={thBase}>
+                  <SortableColumnHeader
+                    isActive={sort?.field === 'timestamp'}
+                    isAscending={sort?.order === 'ASC'}
+                    onClick={() => handleSortClick('timestamp')}
+                  >
+                    Created (UTC)
+                  </SortableColumnHeader>
+                </th>
                 <th className={thBase}>Status</th>
                 <th className={thBase}>Actions</th>
               </tr>

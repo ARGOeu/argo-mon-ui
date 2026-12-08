@@ -5,6 +5,15 @@ export type RecomputationStatus =
   | 'running'
   | 'done'
 
+export type RecomputationSortField = 'timestamp' | 'start_time'
+
+export type RecomputationSortOrder = 'ASC' | 'DESC'
+
+export type RecomputationSort = {
+  field: RecomputationSortField
+  order: RecomputationSortOrder
+}
+
 export type RecomputationState =
   | 'OK'
   | 'WARNING'

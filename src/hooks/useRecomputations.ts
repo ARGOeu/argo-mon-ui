@@ -13,6 +13,8 @@ import type {
   Recomputation,
   RecomputationElement,
   RecomputationRequest,
+  RecomputationSortField,
+  RecomputationSortOrder,
   RecomputationsResponse,
 } from '@/types/recomputations'
 
@@ -21,12 +23,14 @@ export const useGetRecomputations = (
   page: number = 1,
   size: number = 10,
   reportId: string = '',
+  sort: RecomputationSortField = 'timestamp',
+  order: RecomputationSortOrder = 'DESC',
   enabled: boolean = true,
 ) => {
   const { token } = useAuth()
 
   return useQuery<RecomputationsResponse, Error>({
-    queryKey: ['recomputations', tenantId, page, size, reportId],
+    queryKey: ['recomputations', tenantId, page, size, reportId, sort, order],
     queryFn: () => {
       if (!token) {
         throw new Error('No authentication token available')
@@ -34,7 +38,15 @@ export const useGetRecomputations = (
       if (!tenantId) {
         throw new Error('Tenant ID is required')
       }
-      return fetchRecomputations(tenantId, page, size, reportId, token)
+      return fetchRecomputations(
+        tenantId,
+        page,
+        size,
+        reportId,
+        sort,
+        order,
+        token,
+      )
     },
     retry: false,
     enabled: enabled && !!token && !!tenantId,
