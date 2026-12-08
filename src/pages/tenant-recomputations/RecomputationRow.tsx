@@ -1,5 +1,9 @@
 import { recomputationStatusBadgeClass } from '@/utils/badges'
-import { PencilSquareIcon, TrashIcon } from '@heroicons/react/16/solid'
+import {
+  Bars3Icon,
+  PencilSquareIcon,
+  TrashIcon,
+} from '@heroicons/react/16/solid'
 import Badge from '@/components/Badge'
 import { tdBase } from '@/components/DataTable'
 import IconButton from '@/components/IconButton'
@@ -63,6 +67,12 @@ const RecomputationRow = ({
     <td className={tdBase}>
       {recomputation.id && (
         <div className="flex items-center gap-1">
+          <IconButton
+            icon={<Bars3Icon className="size-5" />}
+            label="View"
+            href={`/tenants/${tenantId}/recomputations/${recomputation.id}`}
+            className="text-muted hover:bg-surface-strong"
+          />
           <IconButton
             icon={<PencilSquareIcon className="size-5" />}
             label="Edit"
