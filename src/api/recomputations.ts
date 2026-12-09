@@ -3,6 +3,8 @@ import type {
   Recomputation,
   RecomputationElement,
   RecomputationRequest,
+  RecomputationSortField,
+  RecomputationSortOrder,
   RecomputationsResponse,
 } from '@/types/recomputations'
 
@@ -13,13 +15,15 @@ export const fetchRecomputations = async (
   page: number,
   size: number,
   reportId: string,
+  sort: RecomputationSortField,
+  order: RecomputationSortOrder,
   token: string,
 ): Promise<RecomputationsResponse> => {
   const reportParam = reportId
     ? `&report-id=${encodeURIComponent(reportId)}`
     : ''
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations?page=${page}&size=${size}${reportParam}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations?page=${page}&size=${size}&sort=${sort}&order=${order}${reportParam}`,
     {
       method: 'GET',
       headers: {
