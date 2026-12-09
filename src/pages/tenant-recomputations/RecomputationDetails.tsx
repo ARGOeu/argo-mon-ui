@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useGetRecomputation } from '@/hooks/useRecomputations'
 import { recomputationStatusBadgeClass } from '@/utils/badges'
 import { useParams } from 'react-router-dom'
@@ -7,6 +8,7 @@ import ErrorDisplay from '@/components/ErrorDisplay'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import PageHeader from '@/components/PageHeader'
 import AdjustmentSummaryCard from './AdjustmentSummaryCard'
+import ChangeStatusDialog from './ChangeStatusDialog'
 import RecomputationSummaryCard from './RecomputationSummaryCard'
 import StatusHistoryCard from './StatusHistoryCard'
 
@@ -15,6 +17,7 @@ const RecomputationDetails = () => {
     id: string
     recomputationId: string
   }>()
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
   const {
     data: recomputation,
@@ -26,6 +29,14 @@ const RecomputationDetails = () => {
 
   return (
     <div className="page-container mb-8">
+      {statusDialogOpen && recomputation && (
+        <ChangeStatusDialog
+          tenantId={tenantId ?? ''}
+          recomputation={recomputation}
+          onClose={() => setStatusDialogOpen(false)}
+        />
+      )}
+
       <PageHeader
         className="flex-wrap gap-3 !items-end"
         title={
@@ -45,13 +56,22 @@ const RecomputationDetails = () => {
         navigateTo={{ label: 'Back to recomputations', to: listPath }}
       >
         {recomputation && (
-          <Button
-            variant="outline-secondary"
-            size="md"
-            href={`${listPath}/${recomputationId}/edit`}
-          >
-            Edit
-          </Button>
+          <>
+            <Button
+              variant="outline-secondary"
+              size="md"
+              onClick={() => setStatusDialogOpen(true)}
+            >
+              Change status
+            </Button>
+            <Button
+              variant="outline-secondary"
+              size="md"
+              href={`${listPath}/${recomputationId}/edit`}
+            >
+              Edit
+            </Button>
+          </>
         )}
       </PageHeader>
 

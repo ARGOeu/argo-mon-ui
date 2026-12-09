@@ -12,6 +12,7 @@ type ConfirmDialogProps = {
   typeToConfirm?: string
   confirmSuffix?: string
   closeOnClickOutside?: boolean
+  confirmDisabled?: boolean
   isPending?: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -26,6 +27,7 @@ const ConfirmDialog = ({
   typeToConfirm,
   confirmSuffix = 'to confirm:',
   closeOnClickOutside = true,
+  confirmDisabled = false,
   isPending = false,
   onConfirm,
   onCancel,
@@ -39,7 +41,8 @@ const ConfirmDialog = ({
   if (!isOpen) return null
 
   const isConfirmDisabled =
-    typeToConfirm !== undefined && typedValue !== typeToConfirm
+    confirmDisabled ||
+    (typeToConfirm !== undefined && typedValue !== typeToConfirm)
 
   return (
     <div

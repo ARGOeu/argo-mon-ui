@@ -104,10 +104,9 @@ const TableInner = ({
   emptyColSpan,
   tableClassName,
 }: TableInnerProps) => {
-  const tableClass = `w-full border-collapse ${tableClassName ?? ''}`
   if (isEmpty) {
     return (
-      <table className={tableClass}>
+      <table className="w-full border-collapse">
         <tbody>
           <tr>
             <td
@@ -121,7 +120,11 @@ const TableInner = ({
       </table>
     )
   }
-  return <table className={tableClass}>{children}</table>
+  return (
+    <table className={`w-full border-collapse ${tableClassName ?? ''}`}>
+      {children}
+    </table>
+  )
 }
 
 export default DataTable

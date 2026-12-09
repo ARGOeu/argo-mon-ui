@@ -6,6 +6,8 @@ import type {
   RecomputationSortField,
   RecomputationSortOrder,
   RecomputationsResponse,
+  RecomputationStatus,
+  RecomputationStatusRequest,
 } from '@/types/recomputations'
 
 const BACKEND_API = import.meta.env.VITE_BACKEND_URI
@@ -96,6 +98,30 @@ export const fetchRecomputation = async (
   return body.data
 }
 
+export const fetchRecomputationStatuses = async (
+  token: string,
+): Promise<RecomputationStatus[]> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/recomputation-statuses`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  return response.json()
+}
+
 export const createRecomputation = async (
   tenantId: string,
   data: RecomputationRequest,
@@ -155,6 +181,35 @@ export const updateRecomputation = async (
 
   const body: { status?: { message?: string } } = await response.json()
   return body.status?.message ?? ''
+}
+
+export const updateRecomputationStatus = async (
+  tenantId: string,
+  recomputationId: string,
+  data: RecomputationStatusRequest,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}/status`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { message?: string } = await response.json()
+  return body.message ?? ''
 }
 
 export const deleteRecomputation = async (

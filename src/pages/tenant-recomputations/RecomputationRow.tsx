@@ -1,5 +1,6 @@
 import { recomputationStatusBadgeClass } from '@/utils/badges'
 import {
+  ArrowPathRoundedSquareIcon,
   Bars3Icon,
   PencilSquareIcon,
   TrashIcon,
@@ -13,12 +14,14 @@ import type { Recomputation } from '@/types/recomputations'
 interface RecomputationRowProps {
   recomputation: Recomputation
   tenantId: string
+  onChangeStatusClick: (recomputation: Recomputation) => void
   onDeleteClick: (recomputation: Recomputation) => void
 }
 
 const RecomputationRow = ({
   recomputation,
   tenantId,
+  onChangeStatusClick,
   onDeleteClick,
 }: RecomputationRowProps) => (
   <tr className="hover:bg-surface-muted">
@@ -77,6 +80,12 @@ const RecomputationRow = ({
             icon={<PencilSquareIcon className="size-5" />}
             label="Edit"
             href={`/tenants/${tenantId}/recomputations/${recomputation.id}/edit`}
+            className="text-muted hover:bg-surface-strong"
+          />
+          <IconButton
+            icon={<ArrowPathRoundedSquareIcon className="size-5" />}
+            label="Change status"
+            onClick={() => onChangeStatusClick(recomputation)}
             className="text-muted hover:bg-surface-strong"
           />
           <IconButton
