@@ -14,6 +14,7 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import PageHeader from '@/components/PageHeader'
 import Pagination from '@/components/Pagination'
 import SelectDropdown from '@/components/SelectDropdown'
+import ChangeStatusDialog from './ChangeStatusDialog'
 import RecomputationRow from './RecomputationRow'
 import { formatApiDateTime } from './utils/dateTimeText'
 import {
@@ -36,6 +37,8 @@ const TenantRecomputations = () => {
   const [sort, setSort] = useState<RecomputationSort | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [recomputationToDelete, setRecomputationToDelete] =
+    useState<Recomputation | null>(null)
+  const [recomputationToChangeStatus, setRecomputationToChangeStatus] =
     useState<Recomputation | null>(null)
   const isDeletingRef = useRef(false)
 
@@ -110,6 +113,14 @@ const TenantRecomputations = () => {
 
   return (
     <div className="page-container">
+      {recomputationToChangeStatus && (
+        <ChangeStatusDialog
+          tenantId={tenantId ?? ''}
+          recomputation={recomputationToChangeStatus}
+          onClose={() => setRecomputationToChangeStatus(null)}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         title="Delete Recomputation"
@@ -225,6 +236,7 @@ const TenantRecomputations = () => {
                   key={recomputation.id || `no-id-${index}`}
                   recomputation={recomputation}
                   tenantId={tenantId ?? ''}
+                  onChangeStatusClick={setRecomputationToChangeStatus}
                   onDeleteClick={handleDeleteClick}
                 />
               ))}

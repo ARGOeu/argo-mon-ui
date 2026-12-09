@@ -6,7 +6,9 @@ import {
   fetchRecomputation,
   fetchRecomputationElements,
   fetchRecomputations,
+  fetchRecomputationStatuses,
   updateRecomputation,
+  updateRecomputationStatus,
 } from '@/api/recomputations'
 import type {
   CreatedRecomputation,
@@ -16,6 +18,8 @@ import type {
   RecomputationSortField,
   RecomputationSortOrder,
   RecomputationsResponse,
+  RecomputationStatus,
+  RecomputationStatusRequest,
 } from '@/types/recomputations'
 
 export const useGetRecomputations = (
@@ -105,6 +109,22 @@ export const useGetRecomputation = (
   })
 }
 
+export const useGetRecomputationStatuses = (enabled: boolean = true) => {
+  const { token } = useAuth()
+
+  return useQuery<RecomputationStatus[], Error>({
+    queryKey: ['recomputation-statuses'],
+    queryFn: () => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      return fetchRecomputationStatuses(token)
+    },
+    retry: false,
+    enabled: enabled && !!token,
+  })
+}
+
 export const useCreateRecomputationMutation = () => {
   const queryClient = useQueryClient()
   const { token } = useAuth()
@@ -175,6 +195,51 @@ export const useUpdateRecomputationMutation = () => {
     },
     onError: (error) => {
       console.error('Recomputation update error:', error)
+    },
+  })
+}
+
+export const useUpdateRecomputationStatusMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    {
+      tenantId: string
+      recomputationId: string
+      data: RecomputationStatusRequest
+    }
+  >({
+    mutationFn: ({
+      tenantId,
+      recomputationId,
+      data,
+    }: {
+      tenantId: string
+      recomputationId: string
+      data: RecomputationStatusRequest
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      return updateRecomputationStatus(tenantId, recomputationId, data, token)
+    },
+    onSuccess: (_, { tenantId, recomputationId }) => {
+      queryClient.invalidateQueries({ queryKey: ['recomputations'] })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation', tenantId, recomputationId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation status update error:', error)
     },
   })
 }

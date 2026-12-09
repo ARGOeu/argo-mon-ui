@@ -64,6 +64,10 @@ export type RecomputationRequest = {
   applied_status_changes?: AppliedStatusChange[]
 }
 
+export type RecomputationStatusRequest = {
+  status: RecomputationStatus
+}
+
 export type RecomputationHistoryItem = {
   status: string
   timestamp: string
