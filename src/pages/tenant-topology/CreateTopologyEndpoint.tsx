@@ -20,6 +20,14 @@ import {
   isValidEmail,
 } from './utils/topologyValidation'
 import { replaceEndpoint, splitEndpoint } from './utils/topologyEndpointGroups'
+import {
+  WEB_PORTAL_TAGS,
+  WEB_PORTAL_TAG_KEYS,
+  isWebPortalService,
+  parseUrlParts,
+  applyUrlParts,
+  getExplicitPort,
+} from './utils/webPortalUrl'
 import NotificationsSection from './NotificationsSection'
 import GroupSelector from './GroupSelector'
 import LabelsInput from './LabelsInput'
@@ -53,6 +61,9 @@ interface FormData {
   metadata: Label[]
   notificationsEnabled: boolean
   contacts: Contact[]
+  port: string
+  path: string
+  keyword: string
 }
 
 interface FormErrors {
@@ -60,6 +71,7 @@ interface FormErrors {
   url: string
   group: string
   contacts: string[]
+  port: string
 }
 
 interface CreateTopologyEndpointProps {
@@ -124,7 +136,8 @@ const CreateTopologyEndpoint = ({
               key !== 'info_fname' &&
               key !== 'hostname' &&
               key !== 'last_updated_userid' &&
-              key !== 'last_updated_username',
+              key !== 'last_updated_username' &&
+              !WEB_PORTAL_TAG_KEYS.includes(key),
           )
           .map(([key, value]) => ({ id: crypto.randomUUID(), key, value })),
         notificationsEnabled: editingEndpoint.notifications?.enabled ?? false,
@@ -134,6 +147,11 @@ const CreateTopologyEndpoint = ({
               value: email,
             }))
           : [{ id: crypto.randomUUID(), value: '' }],
+        port: getExplicitPort(
+          editingEndpoint.tags?.info_URL ?? editingEndpoint.hostname,
+        ),
+        path: editingEndpoint.tags?.[WEB_PORTAL_TAGS.path] ?? '',
+        keyword: editingEndpoint.tags?.[WEB_PORTAL_TAGS.keyword] ?? '',
       }
     }
     return {
@@ -146,6 +164,9 @@ const CreateTopologyEndpoint = ({
       metadata: [],
       notificationsEnabled: false,
       contacts: [{ id: crypto.randomUUID(), value: '' }],
+      port: '',
+      path: '',
+      keyword: '',
     }
   })
 
@@ -154,6 +175,7 @@ const CreateTopologyEndpoint = ({
     url: '',
     group: '',
     contacts: [''],
+    port: '',
   })
 
   useEffect(() => {
@@ -165,7 +187,15 @@ const CreateTopologyEndpoint = ({
   }, [])
 
   const handleServiceChange = (value: string) => {
-    setFormData((prev) => ({ ...prev, service: value }))
+    setFormData((prev) => {
+      const next = { ...prev, service: value }
+      // when user switches to a webportal service type extract possible arguments (port,path) from the url value
+      if (isWebPortalService(value) && !prev.port && !prev.path) {
+        const parts = parseUrlParts(prev.url)
+        if (parts) Object.assign(next, parts)
+      }
+      return next
+    })
     if (value) {
       setErrors((prev) => ({ ...prev, service: '' }))
     }
@@ -173,10 +203,40 @@ const CreateTopologyEndpoint = ({
 
   const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { value } = e.target
-    setFormData((prev) => ({ ...prev, url: value }))
+    setFormData((prev) => {
+      const next = { ...prev, url: value }
+      if (isWebPortalService(prev.service)) {
+        const parts = parseUrlParts(value)
+        if (parts) Object.assign(next, parts)
+      }
+      return next
+    })
     if (value.trim()) {
       setErrors((prev) => ({ ...prev, url: '' }))
     }
+  }
+
+  const handlePortChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const port = e.target.value.replace(/\D/g, '').slice(0, 5)
+    const portNumber = Number(port)
+    const isValid = port === '' || (portNumber >= 1 && portNumber <= 65535)
+
+    setFormData((prev) => ({
+      ...prev,
+      port,
+      url: isValid ? (applyUrlParts(prev.url, { port }) ?? prev.url) : prev.url,
+    }))
+    setErrors((prev) => ({ ...prev, port: '' }))
+  }
+
+  const handlePathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let path = e.target.value.trim()
+    if (path && !path.startsWith('/')) path = `/${path}`
+    setFormData((prev) => ({
+      ...prev,
+      path,
+      url: applyUrlParts(prev.url, { path }) ?? prev.url,
+    }))
   }
 
   const handleContactChange = (index: number, value: string) => {
@@ -221,6 +281,7 @@ const CreateTopologyEndpoint = ({
       url: '',
       group: '',
       contacts: formData.contacts.map(() => ''),
+      port: '',
     }
 
     let hasError = false
@@ -236,10 +297,14 @@ const CreateTopologyEndpoint = ({
       hasError = true
     } else {
       try {
-        new URL(trimmedUrl)
+        const parsed = new URL(trimmedUrl)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          newErrors.url = 'URL must start with http:// or https://'
+          hasError = true
+        }
       } catch {
         newErrors.url = !trimmedUrl.includes('://')
-          ? 'Please enter a URL with a protocol (e.g. https://, http://, ftp://)'
+          ? 'Please enter a URL starting with http:// or https://'
           : 'Please enter a valid URL (e.g. https://example.com)'
         hasError = true
       }
@@ -284,6 +349,20 @@ const CreateTopologyEndpoint = ({
       hasError = true
     }
 
+    const isWebPortal = isWebPortalService(formData.service)
+
+    if (isWebPortal && formData.port.trim()) {
+      const portNumber = Number(formData.port)
+      if (
+        !Number.isInteger(portNumber) ||
+        portNumber < 1 ||
+        portNumber > 65535
+      ) {
+        newErrors.port = 'Port must be a number between 1 and 65535'
+        hasError = true
+      }
+    }
+
     if (formData.notificationsEnabled) {
       const contactErrors = getContactValidationErrors(formData.contacts, true)
       if (contactErrors.some((error) => !!error)) {
@@ -298,6 +377,7 @@ const CreateTopologyEndpoint = ({
     }
 
     const extractedHostname = new URL(trimmedUrl).hostname
+    const explicitPort = getExplicitPort(trimmedUrl)
 
     const resolvedInfoId = isEditMode
       ? editingEndpoint.tags?.info_ID || crypto.randomUUID()
@@ -331,6 +411,17 @@ const CreateTopologyEndpoint = ({
             .filter((label) => label.key.trim())
             .map((label) => [label.key.trim(), label.value.trim()]),
         ),
+        ...(isWebPortal
+          ? {
+              ...(explicitPort ? { [WEB_PORTAL_TAGS.port]: explicitPort } : {}),
+              ...(formData.path.trim()
+                ? { [WEB_PORTAL_TAGS.path]: formData.path.trim() }
+                : {}),
+              ...(formData.keyword.trim()
+                ? { [WEB_PORTAL_TAGS.keyword]: formData.keyword.trim() }
+                : {}),
+            }
+          : {}),
         info_ID: resolvedInfoId,
         ...lastUpdatedTags,
       },
@@ -544,6 +635,66 @@ const CreateTopologyEndpoint = ({
               Press 'Enter' or 'Space' to add a label
             </p>
           </div>
+
+          {/* Advanced configuration (optional) - this section appears only if webportal service type is selected */}
+          {isWebPortalService(formData.service) && (
+            <div className="flex flex-col gap-2 border-t border-line pt-3 mt-1">
+              <p className="text-sm font-semibold text-body">
+                Advanced configuration{' '}
+                <span className="text-xs font-normal text-muted">
+                  (optional)
+                </span>
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-2">
+                <div className="flex flex-col">
+                  <label className={labelClass}>Port</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formData.port}
+                    onChange={handlePortChange}
+                    placeholder="e.g. 443"
+                    className={
+                      errors.port
+                        ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
+                        : ''
+                    }
+                  />
+                  {errors.port && (
+                    <span className="text-xs text-red-500 mt-1">
+                      {errors.port}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col">
+                  <label className={labelClass}>Path</label>
+                  <input
+                    type="text"
+                    value={formData.path}
+                    onChange={handlePathChange}
+                    placeholder="e.g. /news"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col">
+                <label className={labelClass}>Keyword to check</label>
+                <input
+                  type="text"
+                  value={formData.keyword}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      keyword: e.target.value,
+                    }))
+                  }
+                  placeholder="Keyword that must appear on the page"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -660,6 +811,10 @@ const CreateTopologyEndpoint = ({
                 key: 'last_updated_username',
                 message: '"last_updated_username" cannot be used as a key',
               },
+              ...WEB_PORTAL_TAG_KEYS.map((key) => ({
+                key,
+                message: `"${key}" cannot be used as a key`,
+              })),
             ]}
           />
         </div>
