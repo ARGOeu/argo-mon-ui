@@ -25,7 +25,7 @@ export const fetchRecomputations = async (
     ? `&report-id=${encodeURIComponent(reportId)}`
     : ''
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations?page=${page}&size=${size}&sort=${sort}&order=${order}${reportParam}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions?page=${page}&size=${size}&sort=${sort}&order=${order}${reportParam}`,
     {
       method: 'GET',
       headers: {
@@ -51,7 +51,7 @@ export const fetchRecomputationElements = async (
   token: string,
 ): Promise<RecomputationElement[]> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/report/${reportId}/recomputation-elements`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/report/${reportId}/recomputation-definition-elements`,
     {
       method: 'GET',
       headers: {
@@ -77,7 +77,7 @@ export const fetchRecomputation = async (
   token: string,
 ): Promise<Recomputation> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
     {
       method: 'GET',
       headers: {
@@ -102,7 +102,7 @@ export const fetchRecomputationStatuses = async (
   token: string,
 ): Promise<RecomputationStatus[]> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/recomputation-statuses`,
+    `${BACKEND_API}/v1/admin/recomputation-definitions/statuses`,
     {
       method: 'GET',
       headers: {
@@ -128,7 +128,7 @@ export const createRecomputation = async (
   token: string,
 ): Promise<CreatedRecomputation> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions`,
     {
       method: 'POST',
       headers: {
@@ -159,7 +159,7 @@ export const updateRecomputation = async (
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
     {
       method: 'PUT',
       headers: {
@@ -190,7 +190,7 @@ export const updateRecomputationStatus = async (
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}/status`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}/status`,
     {
       method: 'POST',
       headers: {
@@ -218,7 +218,7 @@ export const deleteRecomputation = async (
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputations/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
     {
       method: 'DELETE',
       headers: {
