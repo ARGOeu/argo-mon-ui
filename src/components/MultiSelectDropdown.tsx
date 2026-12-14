@@ -11,10 +11,37 @@ import type { SelectOption } from '@/components/SelectDropdown'
 interface MultiSelectDropdownProps {
   value: string[]
   onChange: (value: string[]) => void
-  options: Pick<SelectOption, 'value' | 'label'>[]
+  options: SelectOption[]
   placeholder?: string
   disabled?: boolean
   searchable?: boolean
+}
+
+const isSectionTitle = (option: SelectOption): boolean => !!option.disabled
+
+const labelContains = (option: SelectOption, query: string): boolean =>
+  option.label.toLowerCase().includes(query.toLowerCase())
+
+const filterOptions = (
+  options: SelectOption[],
+  query: string,
+): SelectOption[] => {
+  const result: SelectOption[] = []
+  let pendingTitle: SelectOption | null = null
+
+  for (const option of options) {
+    if (isSectionTitle(option)) {
+      pendingTitle = option
+    } else if (labelContains(option, query)) {
+      if (pendingTitle) {
+        result.push(pendingTitle)
+        pendingTitle = null
+      }
+      result.push(option)
+    }
+  }
+
+  return result
 }
 
 const MultiSelectDropdown = ({
@@ -54,9 +81,9 @@ const MultiSelectDropdown = ({
     }
   }, [isOpen])
 
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchQuery.toLowerCase()),
-  )
+  const filteredOptions = searchQuery
+    ? filterOptions(options, searchQuery)
+    : options
 
   const handleToggle = () => {
     if (disabled) {
@@ -151,6 +178,17 @@ const MultiSelectDropdown = ({
               </li>
             ) : (
               filteredOptions.map((option) => {
+                if (option.disabled) {
+                  return (
+                    <li
+                      key={option.value}
+                      role="presentation"
+                      className="px-3 pt-2.5 pb-0.5 text-xs font-semibold uppercase tracking-wider text-muted select-none cursor-default"
+                    >
+                      {option.label}
+                    </li>
+                  )
+                }
                 const isChecked = value.includes(option.value)
                 return (
                   <li key={option.value}>

@@ -16,8 +16,8 @@ import type {
   ExcludedMetric,
   ExcludedMonitoringSource,
   Recomputation,
+  RecomputationDefinitionRequest,
   RecomputationElement,
-  RecomputationRequest,
   RecomputationState,
 } from '@/types/recomputations'
 
@@ -202,15 +202,15 @@ export const expandOverrides = (
     })),
   )
 
-export const buildRecomputationRequest = (
+export const buildRecomputationDefinitionRequest = (
   formData: RecomputationFormData,
   groups: string[],
   excludedMetrics: ExcludedMetric[],
   nodes: NodeDraft[],
   statusChanges: AppliedStatusChange[],
   includeOverrides: boolean,
-): RecomputationRequest => {
-  const request: RecomputationRequest = {
+): RecomputationDefinitionRequest => {
+  const request: RecomputationDefinitionRequest = {
     requester_name: formData.requester_name.trim(),
     requester_email: formData.requester_email.trim(),
     reason: formData.reason.trim(),

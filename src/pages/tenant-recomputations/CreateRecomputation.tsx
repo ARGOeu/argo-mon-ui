@@ -14,8 +14,10 @@ import Button from '@/components/Button'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import ErrorDisplay from '@/components/ErrorDisplay'
 import LoadingSpinner from '@/components/LoadingSpinner'
+import NotFoundMessage from '@/components/NotFoundMessage'
 import PageHeader from '@/components/PageHeader'
 import { recomputationStatusBadgeClass } from '@/utils/badges'
+import { isNotFoundError } from '@/utils/isNotFoundError'
 import AdjustmentTypeCard from './AdjustmentTypeCard'
 import ExcludedChecksCard from './ExcludedChecksCard'
 import ExcludedGroupsCard from './ExcludedGroupsCard'
@@ -31,7 +33,7 @@ import {
 } from './utils/recomputationElements'
 import {
   adjustmentCategories,
-  buildRecomputationRequest,
+  buildRecomputationDefinitionRequest,
   createCheckDraft,
   createNodeDraft,
   createOverrideDraft,
@@ -237,7 +239,7 @@ const CreateRecomputation = () => {
     () => expandOverrides(elements, overrides),
     [elements, overrides],
   )
-  const requestBody = buildRecomputationRequest(
+  const requestBody = buildRecomputationDefinitionRequest(
     formData,
     groups,
     excludedMetrics,
@@ -499,6 +501,8 @@ const CreateRecomputation = () => {
         <div className="loading-container">
           <LoadingSpinner size="md" />
         </div>
+      ) : isNotFoundError(recomputationError) ? (
+        <NotFoundMessage message="Recomputation not found" />
       ) : recomputationError ? (
         <div className="mt-6">
           <ErrorDisplay error={recomputationError} context="recomputation" />
@@ -597,8 +601,8 @@ const CreateRecomputation = () => {
               method={isEditMode ? 'PUT' : 'POST'}
               path={
                 isEditMode
-                  ? '/v1/tenants/{id}/recomputation-definitions/{recomputation-definition-id}'
-                  : '/v1/tenants/{id}/recomputation-definitions'
+                  ? '/v1/tenants/{id}/recomputation/definitions/{definition-id}'
+                  : '/v1/tenants/{id}/recomputation/definitions'
               }
               body={requestBody}
               description="A live preview of what is sent to the server"

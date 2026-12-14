@@ -16,6 +16,7 @@ import Pagination from '@/components/Pagination'
 import SelectDropdown from '@/components/SelectDropdown'
 import ChangeStatusDialog from './ChangeStatusDialog'
 import RecomputationRow from './RecomputationRow'
+import RecomputationTabs from './RecomputationTabs'
 import { formatApiDateTime } from './utils/dateTimeText'
 import {
   defaultRecomputationSort,
@@ -178,6 +179,12 @@ const TenantRecomputations = () => {
           Declare recomputation
         </Button>
       </PageHeader>
+
+      <RecomputationTabs
+        tenantId={tenantId ?? ''}
+        activeTab="recomputations"
+        className="mb-4"
+      />
 
       <div className="mb-3">
         <SelectDropdown
