@@ -597,8 +597,8 @@ const CreateRecomputation = () => {
               method={isEditMode ? 'PUT' : 'POST'}
               path={
                 isEditMode
-                  ? '/v1/tenants/{id}/recomputations/{recomputation-id}'
-                  : '/v1/tenants/{id}/recomputations'
+                  ? '/v1/tenants/{id}/recomputation-definitions/{recomputation-definition-id}'
+                  : '/v1/tenants/{id}/recomputation-definitions'
               }
               body={requestBody}
               description="A live preview of what is sent to the server"
