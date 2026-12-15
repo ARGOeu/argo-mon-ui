@@ -16,6 +16,7 @@ import PageHeader from '@/components/PageHeader'
 import Pagination from '@/components/Pagination'
 import SearchInput from '@/components/SearchInput'
 import RecomputationTabs from '@/pages/tenant-recomputations/RecomputationTabs'
+import ChangeRequestStatusDialog from './ChangeRequestStatusDialog'
 import RecomputationRequestRow from './RecomputationRequestRow'
 import { useRequestPermissions } from './useRequestPermissions'
 import type {
@@ -51,6 +52,8 @@ const TenantRecomputationRequests = () => {
   const [sort, setSort] = useState<RecomputationRequestSort | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [requestToDelete, setRequestToDelete] =
+    useState<RecomputationRequest | null>(null)
+  const [requestToChangeStatus, setRequestToChangeStatus] =
     useState<RecomputationRequest | null>(null)
   const isDeletingRef = useRef(false)
 
@@ -125,6 +128,14 @@ const TenantRecomputationRequests = () => {
 
   return (
     <div className="page-container">
+      {requestToChangeStatus && (
+        <ChangeRequestStatusDialog
+          tenantId={tenantId ?? ''}
+          request={requestToChangeStatus}
+          onClose={() => setRequestToChangeStatus(null)}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         title="Delete Request"
@@ -247,6 +258,8 @@ const TenantRecomputationRequests = () => {
                   tenantId={tenantId ?? ''}
                   reportNames={getReportNames(request)}
                   canModify={canModify(request)}
+                  canChangeStatus={canManage}
+                  onChangeStatusClick={setRequestToChangeStatus}
                   onDeleteClick={handleDeleteClick}
                 />
               ))}

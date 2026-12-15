@@ -1,5 +1,6 @@
 import { recomputationRequestStatusBadgeClass } from '@/utils/badges'
 import {
+  ArrowPathRoundedSquareIcon,
   Bars3Icon,
   PencilSquareIcon,
   TrashIcon,
@@ -16,6 +17,8 @@ interface RecomputationRequestRowProps {
   tenantId: string
   reportNames: string[]
   canModify: boolean
+  canChangeStatus: boolean
+  onChangeStatusClick: (request: RecomputationRequest) => void
   onDeleteClick: (request: RecomputationRequest) => void
 }
 
@@ -24,6 +27,8 @@ const RecomputationRequestRow = ({
   tenantId,
   reportNames,
   canModify,
+  canChangeStatus,
+  onChangeStatusClick,
   onDeleteClick,
 }: RecomputationRequestRowProps) => {
   const requestPath = `/tenants/${tenantId}/recomputations/requests/${request.id}`
@@ -65,20 +70,28 @@ const RecomputationRequestRow = ({
             className="text-muted hover:bg-surface-strong"
           />
           {canModify && (
-            <>
-              <IconButton
-                icon={<PencilSquareIcon className="size-5" />}
-                label="Edit"
-                href={`${requestPath}/edit`}
-                className="text-muted hover:bg-surface-strong"
-              />
-              <IconButton
-                icon={<TrashIcon className="size-5" />}
-                label="Delete"
-                onClick={() => onDeleteClick(request)}
-                className="text-red-600 hover:bg-red-50"
-              />
-            </>
+            <IconButton
+              icon={<PencilSquareIcon className="size-5" />}
+              label="Edit"
+              href={`${requestPath}/edit`}
+              className="text-muted hover:bg-surface-strong"
+            />
+          )}
+          {canChangeStatus && (
+            <IconButton
+              icon={<ArrowPathRoundedSquareIcon className="size-5" />}
+              label="Change status"
+              onClick={() => onChangeStatusClick(request)}
+              className="text-muted hover:bg-surface-strong"
+            />
+          )}
+          {canModify && (
+            <IconButton
+              icon={<TrashIcon className="size-5" />}
+              label="Delete"
+              onClick={() => onDeleteClick(request)}
+              className="text-red-600 hover:bg-red-50"
+            />
           )}
         </div>
       </td>
