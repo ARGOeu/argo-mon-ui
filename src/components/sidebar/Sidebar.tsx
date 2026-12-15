@@ -36,6 +36,7 @@ import { areDowntimesAvailable } from '@/pages/tenant-downtimes/utils/downtimePe
 interface TenantNavItem {
   path: string
   label: string
+  memberLabel?: string
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>
   requiredRoles?: string[]
   exactPathMatch?: boolean
@@ -109,8 +110,8 @@ const tenantNavItems: TenantNavItem[] = [
   {
     path: 'recomputations',
     label: 'Recomputations',
+    memberLabel: 'Recomputation requests',
     icon: ArrowPathIcon,
-    requiredRoles: [SUPER_ADMIN_ROLE],
   },
   {
     path: 'performance',
@@ -272,7 +273,9 @@ function Sidebar({
                       onClick={onCloseMobileMenu}
                     >
                       <item.icon className="size-4" aria-hidden />
-                      {item.label}
+                      {isSuperAdmin
+                        ? item.label
+                        : (item.memberLabel ?? item.label)}
                     </SidebarNavItem>
                   )
                 })}

@@ -51,7 +51,7 @@ export type AppliedStatusChange = {
   state: RecomputationState
 }
 
-export type RecomputationRequest = {
+export type RecomputationDefinitionRequest = {
   requester_name: string
   requester_email: string
   reason: string
@@ -64,7 +64,7 @@ export type RecomputationRequest = {
   applied_status_changes?: AppliedStatusChange[]
 }
 
-export type RecomputationStatusRequest = {
+export type RecomputationDefinitionStatusRequest = {
   status: RecomputationStatus
 }
 

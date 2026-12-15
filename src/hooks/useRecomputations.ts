@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useAuth } from '@/auth/useAuth'
 import {
   createRecomputation,
@@ -13,13 +18,13 @@ import {
 import type {
   CreatedRecomputation,
   Recomputation,
+  RecomputationDefinitionRequest,
+  RecomputationDefinitionStatusRequest,
   RecomputationElement,
-  RecomputationRequest,
   RecomputationSortField,
   RecomputationSortOrder,
   RecomputationsResponse,
   RecomputationStatus,
-  RecomputationStatusRequest,
 } from '@/types/recomputations'
 
 export const useGetRecomputations = (
@@ -83,6 +88,28 @@ export const useGetRecomputationElements = (
   })
 }
 
+export const useGetRecomputationElementsOfReports = (
+  tenantId: string,
+  reportIds: string[],
+  enabled: boolean = true,
+) => {
+  const { token } = useAuth()
+
+  return useQueries({
+    queries: reportIds.map((reportId) => ({
+      queryKey: ['recomputation-elements', tenantId, reportId],
+      queryFn: () => {
+        if (!token) {
+          throw new Error('No authentication token available')
+        }
+        return fetchRecomputationElements(tenantId, reportId, token)
+      },
+      retry: false,
+      enabled: enabled && !!token && !!tenantId && !!reportId,
+    })),
+  })
+}
+
 export const useGetRecomputation = (
   tenantId: string,
   recomputationId: string,
@@ -132,14 +159,14 @@ export const useCreateRecomputationMutation = () => {
   return useMutation<
     CreatedRecomputation,
     Error,
-    { tenantId: string; data: RecomputationRequest }
+    { tenantId: string; data: RecomputationDefinitionRequest }
   >({
     mutationFn: ({
       tenantId,
       data,
     }: {
       tenantId: string
-      data: RecomputationRequest
+      data: RecomputationDefinitionRequest
     }) => {
       if (!token) {
         throw new Error('No authentication token available')
@@ -165,7 +192,11 @@ export const useUpdateRecomputationMutation = () => {
   return useMutation<
     string,
     Error,
-    { tenantId: string; recomputationId: string; data: RecomputationRequest }
+    {
+      tenantId: string
+      recomputationId: string
+      data: RecomputationDefinitionRequest
+    }
   >({
     mutationFn: ({
       tenantId,
@@ -174,7 +205,7 @@ export const useUpdateRecomputationMutation = () => {
     }: {
       tenantId: string
       recomputationId: string
-      data: RecomputationRequest
+      data: RecomputationDefinitionRequest
     }) => {
       if (!token) {
         throw new Error('No authentication token available')
@@ -209,7 +240,7 @@ export const useUpdateRecomputationStatusMutation = () => {
     {
       tenantId: string
       recomputationId: string
-      data: RecomputationStatusRequest
+      data: RecomputationDefinitionStatusRequest
     }
   >({
     mutationFn: ({
@@ -219,7 +250,7 @@ export const useUpdateRecomputationStatusMutation = () => {
     }: {
       tenantId: string
       recomputationId: string
-      data: RecomputationStatusRequest
+      data: RecomputationDefinitionStatusRequest
     }) => {
       if (!token) {
         throw new Error('No authentication token available')

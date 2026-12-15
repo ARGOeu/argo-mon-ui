@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useGetRecomputation } from '@/hooks/useRecomputations'
 import { recomputationStatusBadgeClass } from '@/utils/badges'
+import { isNotFoundError } from '@/utils/isNotFoundError'
 import { useParams } from 'react-router-dom'
 import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import ErrorDisplay from '@/components/ErrorDisplay'
 import LoadingSpinner from '@/components/LoadingSpinner'
+import NotFoundMessage from '@/components/NotFoundMessage'
 import PageHeader from '@/components/PageHeader'
 import AdjustmentSummaryCard from './AdjustmentSummaryCard'
 import ChangeStatusDialog from './ChangeStatusDialog'
@@ -56,22 +58,13 @@ const RecomputationDetails = () => {
         navigateTo={{ label: 'Back to recomputations', to: listPath }}
       >
         {recomputation && (
-          <>
-            <Button
-              variant="outline-secondary"
-              size="md"
-              onClick={() => setStatusDialogOpen(true)}
-            >
-              Change status
-            </Button>
-            <Button
-              variant="outline-secondary"
-              size="md"
-              href={`${listPath}/${recomputationId}/edit`}
-            >
-              Edit
-            </Button>
-          </>
+          <Button
+            variant="outline-primary"
+            size="md"
+            onClick={() => setStatusDialogOpen(true)}
+          >
+            Change status
+          </Button>
         )}
       </PageHeader>
 
@@ -79,6 +72,8 @@ const RecomputationDetails = () => {
         <div className="loading-container">
           <LoadingSpinner size="md" />
         </div>
+      ) : isNotFoundError(error) ? (
+        <NotFoundMessage message="Recomputation not found" />
       ) : error ? (
         <div className="mt-6">
           <ErrorDisplay error={error} context="recomputation" />

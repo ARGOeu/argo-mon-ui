@@ -2,12 +2,12 @@ import { Fragment } from 'react'
 import CopyButton from '@/components/CopyButton'
 import { formatRequestBody } from './utils/formatRequestBody'
 import type { ReactNode } from 'react'
-import type { RecomputationRequest } from '@/types/recomputations'
+import type { RecomputationDefinitionRequest } from '@/types/recomputations'
 
 interface RequestBodyPanelProps {
   method: 'POST' | 'PUT'
   path: string
-  body: RecomputationRequest
+  body: RecomputationDefinitionRequest
   description: string
   action?: ReactNode
 }

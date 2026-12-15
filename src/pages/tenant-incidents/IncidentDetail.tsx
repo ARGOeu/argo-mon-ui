@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom'
 import ErrorDisplay from '@/components/ErrorDisplay'
 import LoadingSpinner from '@/components/LoadingSpinner'
+import NotFoundMessage from '@/components/NotFoundMessage'
 import PageHeader from '@/components/PageHeader'
 import { useGetIncident } from '@/hooks/useIncidents'
 import IncidentAffectedServices from './IncidentAffectedServices'
@@ -41,9 +42,7 @@ const IncidentDetail = () => {
       ) : error ? (
         <ErrorDisplay error={error} context="incident" />
       ) : !incident ? (
-        <p className="text-center text-base text-subtle italic py-8">
-          Incident not found
-        </p>
+        <NotFoundMessage message="Incident not found" />
       ) : (
         <div className="flex flex-col md:flex-row gap-x-4 2xl:gap-x-32 2xl:pe-32 mt-3">
           <div className="flex-1 min-w-0 flex flex-col gap-3">

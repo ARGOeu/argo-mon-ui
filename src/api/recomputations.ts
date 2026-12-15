@@ -1,13 +1,13 @@
 import type {
   CreatedRecomputation,
   Recomputation,
+  RecomputationDefinitionRequest,
+  RecomputationDefinitionStatusRequest,
   RecomputationElement,
-  RecomputationRequest,
   RecomputationSortField,
   RecomputationSortOrder,
   RecomputationsResponse,
   RecomputationStatus,
-  RecomputationStatusRequest,
 } from '@/types/recomputations'
 
 const BACKEND_API = import.meta.env.VITE_BACKEND_URI
@@ -25,7 +25,7 @@ export const fetchRecomputations = async (
     ? `&report-id=${encodeURIComponent(reportId)}`
     : ''
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions?page=${page}&size=${size}&sort=${sort}&order=${order}${reportParam}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions?page=${page}&size=${size}&sort=${sort}&order=${order}${reportParam}`,
     {
       method: 'GET',
       headers: {
@@ -51,7 +51,7 @@ export const fetchRecomputationElements = async (
   token: string,
 ): Promise<RecomputationElement[]> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/report/${reportId}/recomputation-definition-elements`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/report/${reportId}/recomputation/definition-elements`,
     {
       method: 'GET',
       headers: {
@@ -77,7 +77,7 @@ export const fetchRecomputation = async (
   token: string,
 ): Promise<Recomputation> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}`,
     {
       method: 'GET',
       headers: {
@@ -89,9 +89,11 @@ export const fetchRecomputation = async (
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}))
-    throw new Error(
+    const error = new Error(
       errorData.message || `HTTP error! status: ${response.status}`,
-    )
+    ) as Error & { status?: number }
+    error.status = response.status
+    throw error
   }
 
   const body: { data: Recomputation } = await response.json()
@@ -102,7 +104,7 @@ export const fetchRecomputationStatuses = async (
   token: string,
 ): Promise<RecomputationStatus[]> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/admin/recomputation-definitions/statuses`,
+    `${BACKEND_API}/v1/admin/recomputation/definitions/statuses`,
     {
       method: 'GET',
       headers: {
@@ -124,11 +126,11 @@ export const fetchRecomputationStatuses = async (
 
 export const createRecomputation = async (
   tenantId: string,
-  data: RecomputationRequest,
+  data: RecomputationDefinitionRequest,
   token: string,
 ): Promise<CreatedRecomputation> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions`,
     {
       method: 'POST',
       headers: {
@@ -155,11 +157,11 @@ export const createRecomputation = async (
 export const updateRecomputation = async (
   tenantId: string,
   recomputationId: string,
-  data: RecomputationRequest,
+  data: RecomputationDefinitionRequest,
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}`,
     {
       method: 'PUT',
       headers: {
@@ -186,11 +188,11 @@ export const updateRecomputation = async (
 export const updateRecomputationStatus = async (
   tenantId: string,
   recomputationId: string,
-  data: RecomputationStatusRequest,
+  data: RecomputationDefinitionStatusRequest,
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}/status`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}/status`,
     {
       method: 'POST',
       headers: {
@@ -218,7 +220,7 @@ export const deleteRecomputation = async (
   token: string,
 ): Promise<string> => {
   const response = await fetch(
-    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation-definitions/${recomputationId}`,
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}`,
     {
       method: 'DELETE',
       headers: {

@@ -16,10 +16,15 @@ import BuildStatusPage from './pages/build-status-page'
 import TenantStatusPages from './pages/status-pages'
 import { TenantDowntimes, CreateDowntime } from './pages/tenant-downtimes'
 import {
-  TenantRecomputations,
+  RecomputationsIndex,
   CreateRecomputation,
   RecomputationDetails,
 } from './pages/tenant-recomputations'
+import {
+  TenantRecomputationRequests,
+  CreateRecomputationRequest,
+  RecomputationRequestDetails,
+} from './pages/tenant-recomputation-requests'
 import {
   TenantIncidents,
   CreateIncident,
@@ -422,9 +427,41 @@ function PlatformRoutes() {
           <Route
             path="tenants/:id/recomputations"
             element={
-              <ProtectedRoute requiredRoles={[SUPER_ADMIN_ROLE]}>
-                <TenantRecomputations />
-              </ProtectedRoute>
+              <AuthProtected>
+                <RecomputationsIndex />
+              </AuthProtected>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/requests"
+            element={
+              <AuthProtected>
+                <TenantRecomputationRequests />
+              </AuthProtected>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/requests/create"
+            element={
+              <AuthProtected>
+                <CreateRecomputationRequest />
+              </AuthProtected>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/requests/:requestId"
+            element={
+              <AuthProtected>
+                <RecomputationRequestDetails />
+              </AuthProtected>
+            }
+          />
+          <Route
+            path="tenants/:id/recomputations/requests/:requestId/edit"
+            element={
+              <AuthProtected>
+                <CreateRecomputationRequest />
+              </AuthProtected>
             }
           />
           <Route
