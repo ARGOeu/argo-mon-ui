@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useGetRecomputationRequest } from '@/hooks/useRecomputationRequests'
 import { useGetTenantReports } from '@/hooks/useTenants'
 import { recomputationRequestStatusBadgeClass } from '@/utils/badges'
@@ -10,6 +11,7 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import NotFoundMessage from '@/components/NotFoundMessage'
 import PageHeader from '@/components/PageHeader'
 import { formatApiDateTime } from '@/pages/tenant-recomputations/utils/dateTimeText'
+import ChangeRequestStatusDialog from './ChangeRequestStatusDialog'
 import RequestSummaryCard from './RequestSummaryCard'
 import RequestTimelineCard from './RequestTimelineCard'
 import { useRequestPermissions } from './useRequestPermissions'
@@ -20,7 +22,8 @@ const RecomputationRequestDetails = () => {
     id: string
     requestId: string
   }>()
-  const { canModify } = useRequestPermissions()
+  const { canManage } = useRequestPermissions()
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
   const {
     data: request,
@@ -36,6 +39,14 @@ const RecomputationRequestDetails = () => {
 
   return (
     <div className="page-container mb-8">
+      {statusDialogOpen && request && (
+        <ChangeRequestStatusDialog
+          tenantId={tenantId ?? ''}
+          request={request}
+          onClose={() => setStatusDialogOpen(false)}
+        />
+      )}
+
       <PageHeader
         className="flex-wrap gap-3 !items-end"
         title={
@@ -58,13 +69,13 @@ const RecomputationRequestDetails = () => {
         }
         navigateTo={{ label: 'Back to requests', to: listPath }}
       >
-        {request && canModify(request) && (
+        {request && canManage && (
           <Button
             variant="outline-primary"
             size="md"
-            href={`${listPath}/${requestId}/edit`}
+            onClick={() => setStatusDialogOpen(true)}
           >
-            Edit
+            Change status
           </Button>
         )}
       </PageHeader>

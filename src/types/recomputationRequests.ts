@@ -36,6 +36,18 @@ export type RecomputationRequestActivity = {
   new_status: RecomputationRequestStatus
   changed_by: string
   created_at: string
+  status_description?: string | null
+}
+
+export type RecomputationRequestStatusBody = {
+  status: RecomputationRequestStatus
+  comment?: string
+}
+
+export type RecomputationRequestStatusResponse = {
+  requestId: string
+  status: RecomputationRequestStatus
+  updatedAt: string
 }
 
 export type RecomputationRequestBody = {

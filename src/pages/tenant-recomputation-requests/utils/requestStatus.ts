@@ -13,6 +13,16 @@ const statusLabels: Record<RecomputationRequestStatus, string> = {
   CANCELLED: 'Cancelled',
 }
 
+export const orderedRequestStatuses: RecomputationRequestStatus[] = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'APPROVED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'REJECTED',
+  'CANCELLED',
+]
+
 const editableStatuses: RecomputationRequestStatus[] = [
   'SUBMITTED',
   'UNDER_REVIEW',

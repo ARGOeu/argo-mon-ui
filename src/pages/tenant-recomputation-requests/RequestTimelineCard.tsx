@@ -80,6 +80,14 @@ const RequestTimelineCard = ({ request }: RequestTimelineCardProps) => {
                   {step.changed_by && (
                     <span className="text-muted">by {step.changed_by}</span>
                   )}
+                  {step.status_description && (
+                    <p
+                      title={step.status_description}
+                      className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-body"
+                    >
+                      {step.status_description}
+                    </p>
+                  )}
                 </TimelineItem>
               )
             })}

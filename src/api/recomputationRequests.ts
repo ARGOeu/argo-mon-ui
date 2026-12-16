@@ -2,6 +2,8 @@ import type {
   RecomputationRequest,
   RecomputationRequestBody,
   RecomputationRequestSortField,
+  RecomputationRequestStatusBody,
+  RecomputationRequestStatusResponse,
   RecomputationRequestsResponse,
 } from '@/types/recomputationRequests'
 import type { RecomputationSortOrder } from '@/types/recomputations'
@@ -121,6 +123,34 @@ export const updateRecomputationRequest = async (
     ) as Error & { errors?: string[] }
     error.errors = errorData.errors || []
     throw error
+  }
+
+  return response.json()
+}
+
+export const updateRecomputationRequestStatus = async (
+  tenantId: string,
+  requestId: string,
+  data: RecomputationRequestStatusBody,
+  token: string,
+): Promise<RecomputationRequestStatusResponse> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/requests/${requestId}/status`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
   }
 
   return response.json()
