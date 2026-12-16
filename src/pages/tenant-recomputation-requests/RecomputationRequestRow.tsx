@@ -5,6 +5,8 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from '@heroicons/react/16/solid'
+import { ChatBubbleLeftIcon } from '@heroicons/react/24/outline'
+import { Link } from 'react-router-dom'
 import Badge from '@/components/Badge'
 import { tdBase } from '@/components/DataTable'
 import IconButton from '@/components/IconButton'
@@ -32,6 +34,7 @@ const RecomputationRequestRow = ({
   onDeleteClick,
 }: RecomputationRequestRowProps) => {
   const requestPath = `/tenants/${tenantId}/recomputations/requests/${request.id}`
+  const commentCount = request.comments.length
 
   return (
     <tr className="hover:bg-surface-muted">
@@ -39,6 +42,22 @@ const RecomputationRequestRow = ({
         <div className="line-clamp-2 break-words" title={request.description}>
           {request.description}
         </div>
+        {commentCount > 0 && (
+          <div className="mt-1.5">
+            <Link
+              to={`${requestPath}#comments`}
+              aria-label={`${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-0.5 text-xs font-medium text-muted transition-colors hover:bg-surface-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <ChatBubbleLeftIcon
+                className="size-3.5"
+                strokeWidth={2}
+                aria-hidden
+              />
+              {commentCount}
+            </Link>
+          </div>
+        )}
       </td>
       <td className={`${tdBase} min-w-44 max-w-64`}>
         <div className="break-words">{request.requester_name}</div>

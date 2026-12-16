@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useUpdateRecomputationRequestStatusMutation } from '@/hooks/useRecomputationRequests'
+import { useUpdateRequestStatusMutation } from '@/hooks/useRecomputationRequests'
 import { toast } from 'sonner'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { getStatusLabel, orderedRequestStatuses } from './utils/requestStatus'
@@ -57,7 +57,7 @@ const ChangeRequestStatusDialog = ({
   const [selectedStatus, setSelectedStatus] =
     useState<RecomputationRequestStatus>(request.status)
   const [comment, setComment] = useState('')
-  const updateMutation = useUpdateRecomputationRequestStatusMutation()
+  const updateMutation = useUpdateRequestStatusMutation()
   const isUnchanged = selectedStatus === request.status
 
   const handleConfirm = () => {
@@ -110,7 +110,7 @@ const ChangeRequestStatusDialog = ({
               htmlFor="request-status-comment"
               className="mb-1 text-base font-medium text-body"
             >
-              Comment
+              Reason for the change
             </label>
             <textarea
               id="request-status-comment"

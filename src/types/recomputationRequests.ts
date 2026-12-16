@@ -25,10 +25,15 @@ export type AffectedItem = {
 
 export type RecomputationRequestComment = {
   id: string
-  content: string
-  author: string
-  authorType: 'REQUESTER' | 'ADMINISTRATOR'
-  createdAt: string
+  comment: string
+  created_by: string
+  created_at: string
+  updated_by?: string | null
+  updated_at?: string | null
+}
+
+export type RecomputationRequestCommentBody = {
+  comment: string
 }
 
 export type RecomputationRequestActivity = {

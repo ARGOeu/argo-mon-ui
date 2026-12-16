@@ -2,15 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/auth/useAuth'
 import {
   createRecomputationRequest,
+  createRecomputationRequestComment,
   deleteRecomputationRequest,
+  deleteRecomputationRequestComment,
   fetchRecomputationRequest,
   fetchRecomputationRequests,
   updateRecomputationRequest,
+  updateRecomputationRequestComment,
   updateRecomputationRequestStatus,
 } from '@/api/recomputationRequests'
 import type {
   RecomputationRequest,
   RecomputationRequestBody,
+  RecomputationRequestComment,
+  RecomputationRequestCommentBody,
   RecomputationRequestSortField,
   RecomputationRequestStatusBody,
   RecomputationRequestStatusResponse,
@@ -169,7 +174,7 @@ export const useUpdateRecomputationRequestMutation = () => {
   })
 }
 
-export const useUpdateRecomputationRequestStatusMutation = () => {
+export const useUpdateRequestStatusMutation = () => {
   const queryClient = useQueryClient()
   const { token } = useAuth()
 
@@ -212,6 +217,163 @@ export const useUpdateRecomputationRequestStatusMutation = () => {
     },
     onError: (error) => {
       console.error('Recomputation request status update error:', error)
+    },
+  })
+}
+
+export const useAddRequestCommentMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    RecomputationRequestComment,
+    Error,
+    {
+      tenantId: string
+      requestId: string
+      data: RecomputationRequestCommentBody
+    }
+  >({
+    mutationFn: ({
+      tenantId,
+      requestId,
+      data,
+    }: {
+      tenantId: string
+      requestId: string
+      data: RecomputationRequestCommentBody
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!requestId) {
+        throw new Error('Request ID is required')
+      }
+      return createRecomputationRequestComment(tenantId, requestId, data, token)
+    },
+    onSuccess: (_, { tenantId, requestId }) => {
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-requests'],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-request', tenantId, requestId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation request comment create error:', error)
+    },
+  })
+}
+
+export const useUpdateRequestCommentMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    RecomputationRequestComment,
+    Error,
+    {
+      tenantId: string
+      requestId: string
+      commentId: string
+      data: RecomputationRequestCommentBody
+    }
+  >({
+    mutationFn: ({
+      tenantId,
+      requestId,
+      commentId,
+      data,
+    }: {
+      tenantId: string
+      requestId: string
+      commentId: string
+      data: RecomputationRequestCommentBody
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!requestId) {
+        throw new Error('Request ID is required')
+      }
+      if (!commentId) {
+        throw new Error('Comment ID is required')
+      }
+      return updateRecomputationRequestComment(
+        tenantId,
+        requestId,
+        commentId,
+        data,
+        token,
+      )
+    },
+    onSuccess: (_, { tenantId, requestId }) => {
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-requests'],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-request', tenantId, requestId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation request comment update error:', error)
+    },
+  })
+}
+
+export const useDeleteRequestCommentMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    { tenantId: string; requestId: string; commentId: string }
+  >({
+    mutationFn: ({
+      tenantId,
+      requestId,
+      commentId,
+    }: {
+      tenantId: string
+      requestId: string
+      commentId: string
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!requestId) {
+        throw new Error('Request ID is required')
+      }
+      if (!commentId) {
+        throw new Error('Comment ID is required')
+      }
+      return deleteRecomputationRequestComment(
+        tenantId,
+        requestId,
+        commentId,
+        token,
+      )
+    },
+    onSuccess: (_, { tenantId, requestId }) => {
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-requests'],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-request', tenantId, requestId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation request comment delete error:', error)
     },
   })
 }
