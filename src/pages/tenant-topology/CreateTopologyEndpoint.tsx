@@ -27,7 +27,13 @@ import {
   parseUrlParts,
   applyUrlParts,
   getExplicitPort,
-} from './utils/webPortalUrl'
+} from './utils/webportalAdvancedConfig'
+import {
+  API_ADVANCED_TAGS,
+  API_ADVANCED_TAG_KEYS,
+  isApiService,
+  buildApiAdvancedTags,
+} from './utils/apiAdvancedConfig'
 import NotificationsSection from './NotificationsSection'
 import GroupSelector from './GroupSelector'
 import LabelsInput from './LabelsInput'
@@ -51,6 +57,15 @@ const getLastUpdatedTags = (tags: TopologyTags = {}): TopologyTags =>
     Object.entries(tags).filter(([key]) => lastUpdatedKeys.includes(key)),
   )
 
+// service types with an advanced configuration section whose port and path are kept in sync with the url
+const hasUrlPartsConfig = (service: string) =>
+  isWebPortalService(service) || isApiService(service)
+
+// tags managed by the advanced configuration section, hidden from metadata
+const ADVANCED_TAG_KEYS: string[] = Array.from(
+  new Set([...WEB_PORTAL_TAG_KEYS, ...API_ADVANCED_TAG_KEYS]),
+)
+
 interface FormData {
   service: string
   url: string
@@ -64,6 +79,8 @@ interface FormData {
   port: string
   path: string
   keyword: string
+  jsonKey: string
+  jsonValue: string
 }
 
 interface FormErrors {
@@ -72,6 +89,7 @@ interface FormErrors {
   group: string
   contacts: string[]
   port: string
+  jsonKey: string
 }
 
 interface CreateTopologyEndpointProps {
@@ -137,7 +155,7 @@ const CreateTopologyEndpoint = ({
               key !== 'hostname' &&
               key !== 'last_updated_userid' &&
               key !== 'last_updated_username' &&
-              !WEB_PORTAL_TAG_KEYS.includes(key),
+              !ADVANCED_TAG_KEYS.includes(key),
           )
           .map(([key, value]) => ({ id: crypto.randomUUID(), key, value })),
         notificationsEnabled: editingEndpoint.notifications?.enabled ?? false,
@@ -152,6 +170,8 @@ const CreateTopologyEndpoint = ({
         ),
         path: editingEndpoint.tags?.[WEB_PORTAL_TAGS.path] ?? '',
         keyword: editingEndpoint.tags?.[WEB_PORTAL_TAGS.keyword] ?? '',
+        jsonKey: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonKey] ?? '',
+        jsonValue: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonValue] ?? '',
       }
     }
     return {
@@ -167,6 +187,8 @@ const CreateTopologyEndpoint = ({
       port: '',
       path: '',
       keyword: '',
+      jsonKey: '',
+      jsonValue: '',
     }
   })
 
@@ -176,6 +198,7 @@ const CreateTopologyEndpoint = ({
     group: '',
     contacts: [''],
     port: '',
+    jsonKey: '',
   })
 
   useEffect(() => {
@@ -189,8 +212,8 @@ const CreateTopologyEndpoint = ({
   const handleServiceChange = (value: string) => {
     setFormData((prev) => {
       const next = { ...prev, service: value }
-      // when user switches to a webportal service type extract possible arguments (port,path) from the url value
-      if (isWebPortalService(value) && !prev.port && !prev.path) {
+      // when user switches to a webportal or api service type extract possible arguments (port,path) from the url value
+      if (hasUrlPartsConfig(value) && !prev.port && !prev.path) {
         const parts = parseUrlParts(prev.url)
         if (parts) Object.assign(next, parts)
       }
@@ -205,7 +228,7 @@ const CreateTopologyEndpoint = ({
     const { value } = e.target
     setFormData((prev) => {
       const next = { ...prev, url: value }
-      if (isWebPortalService(prev.service)) {
+      if (hasUrlPartsConfig(prev.service)) {
         const parts = parseUrlParts(value)
         if (parts) Object.assign(next, parts)
       }
@@ -237,6 +260,18 @@ const CreateTopologyEndpoint = ({
       path,
       url: applyUrlParts(prev.url, { path }) ?? prev.url,
     }))
+  }
+
+  const handleJsonKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target
+    setFormData((prev) => ({ ...prev, jsonKey: value }))
+    setErrors((prev) => ({ ...prev, jsonKey: '' }))
+  }
+
+  const handleJsonValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target
+    setFormData((prev) => ({ ...prev, jsonValue: value }))
+    setErrors((prev) => ({ ...prev, jsonKey: '' }))
   }
 
   const handleContactChange = (index: number, value: string) => {
@@ -282,6 +317,7 @@ const CreateTopologyEndpoint = ({
       group: '',
       contacts: formData.contacts.map(() => ''),
       port: '',
+      jsonKey: '',
     }
 
     let hasError = false
@@ -350,8 +386,10 @@ const CreateTopologyEndpoint = ({
     }
 
     const isWebPortal = isWebPortalService(formData.service)
+    const isApi = isApiService(formData.service)
+    const hasUrlParts = isWebPortal || isApi
 
-    if (isWebPortal && formData.port.trim()) {
+    if (hasUrlParts && formData.port.trim()) {
       const portNumber = Number(formData.port)
       if (
         !Number.isInteger(portNumber) ||
@@ -361,6 +399,12 @@ const CreateTopologyEndpoint = ({
         newErrors.port = 'Port must be a number between 1 and 65535'
         hasError = true
       }
+    }
+
+    // an expected value is meaningless without the key it belongs to
+    if (isApi && formData.jsonValue.trim() && !formData.jsonKey.trim()) {
+      newErrors.jsonKey = 'A JSON key is required when an expected value is set'
+      hasError = true
     }
 
     if (formData.notificationsEnabled) {
@@ -411,16 +455,24 @@ const CreateTopologyEndpoint = ({
             .filter((label) => label.key.trim())
             .map((label) => [label.key.trim(), label.value.trim()]),
         ),
-        ...(isWebPortal
+        // port and path are shared between webportal and api
+        ...(hasUrlParts
           ? {
               ...(explicitPort ? { [WEB_PORTAL_TAGS.port]: explicitPort } : {}),
               ...(formData.path.trim()
                 ? { [WEB_PORTAL_TAGS.path]: formData.path.trim() }
                 : {}),
-              ...(formData.keyword.trim()
-                ? { [WEB_PORTAL_TAGS.keyword]: formData.keyword.trim() }
-                : {}),
             }
+          : {}),
+        ...(isWebPortal && formData.keyword.trim()
+          ? { [WEB_PORTAL_TAGS.keyword]: formData.keyword.trim() }
+          : {}),
+        ...(isApi
+          ? buildApiAdvancedTags(
+              trimmedUrl,
+              formData.jsonKey,
+              formData.jsonValue,
+            )
           : {}),
         info_ID: resolvedInfoId,
         ...lastUpdatedTags,
@@ -636,8 +688,8 @@ const CreateTopologyEndpoint = ({
             </p>
           </div>
 
-          {/* Advanced configuration (optional) - this section appears only if webportal service type is selected */}
-          {isWebPortalService(formData.service) && (
+          {/* Advanced configuration (optional) - appears only for webportal and api service types */}
+          {hasUrlPartsConfig(formData.service) && (
             <div className="flex flex-col gap-2 border-t border-line pt-3 mt-1">
               <p className="text-sm font-semibold text-body">
                 Advanced configuration{' '}
@@ -646,6 +698,7 @@ const CreateTopologyEndpoint = ({
                 </span>
               </p>
 
+              {/* Port and path - shared by webportal and api */}
               <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-2">
                 <div className="flex flex-col">
                   <label className={labelClass}>Port</label>
@@ -674,25 +727,75 @@ const CreateTopologyEndpoint = ({
                     type="text"
                     value={formData.path}
                     onChange={handlePathChange}
-                    placeholder="e.g. /news"
+                    placeholder={
+                      isApiService(formData.service)
+                        ? 'e.g. /api/v2/status'
+                        : 'e.g. /news'
+                    }
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col">
-                <label className={labelClass}>Keyword to check</label>
-                <input
-                  type="text"
-                  value={formData.keyword}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      keyword: e.target.value,
-                    }))
-                  }
-                  placeholder="Keyword that must appear on the page"
-                />
-              </div>
+              {/* Webportal only */}
+              {isWebPortalService(formData.service) && (
+                <div className="flex flex-col">
+                  <label className={labelClass}>Keyword to check</label>
+                  <input
+                    type="text"
+                    value={formData.keyword}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        keyword: e.target.value,
+                      }))
+                    }
+                    placeholder="Keyword that must appear on the page"
+                  />
+                </div>
+              )}
+
+              {/* Api only */}
+              {isApiService(formData.service) && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="flex flex-col">
+                      <label className={labelClass}>JSON key</label>
+                      <input
+                        type="text"
+                        value={formData.jsonKey}
+                        onChange={handleJsonKeyChange}
+                        placeholder="e.g. data or data.health.status"
+                        className={
+                          errors.jsonKey
+                            ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
+                            : ''
+                        }
+                      />
+                      {errors.jsonKey && (
+                        <span className="text-xs text-red-500 mt-1">
+                          {errors.jsonKey}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col">
+                      <label className={labelClass}>Expected value</label>
+                      <input
+                        type="text"
+                        value={formData.jsonValue}
+                        onChange={handleJsonValueChange}
+                        placeholder="e.g. OK"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted">
+                    The JSON key can be a nested key path, with each level
+                    separated by a dot (e.g. <code>data.health.status</code>).
+                    If an expected value is set, the value at that path must
+                    match it.
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -811,7 +914,7 @@ const CreateTopologyEndpoint = ({
                 key: 'last_updated_username',
                 message: '"last_updated_username" cannot be used as a key',
               },
-              ...WEB_PORTAL_TAG_KEYS.map((key) => ({
+              ...ADVANCED_TAG_KEYS.map((key) => ({
                 key,
                 message: `"${key}" cannot be used as a key`,
               })),

@@ -7,8 +7,7 @@ export const WEB_PORTAL_TAGS = {
 export const WEB_PORTAL_TAG_KEYS: string[] = Object.values(WEB_PORTAL_TAGS)
 
 // check if the service is of type webportal
-export const isWebPortalService = (service: string) =>
-  service.toLowerCase().startsWith('webportal')
+export const isWebPortalService = (service: string) => service === 'webportal'
 
 // get port if it is explicitly defined in the url eg :8080
 export const getExplicitPort = (url: string) => {
