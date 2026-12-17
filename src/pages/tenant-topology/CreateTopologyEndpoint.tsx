@@ -32,6 +32,8 @@ import {
   API_ADVANCED_TAGS,
   API_ADVANCED_TAG_KEYS,
   isApiService,
+  parseJsonValues,
+  cleanJsonValues,
   buildApiAdvancedTags,
 } from './utils/apiAdvancedConfig'
 import {
@@ -94,7 +96,7 @@ interface FormData {
   path: string
   keyword: string
   jsonKey: string
-  jsonValue: string
+  jsonValues: string[]
   certWarning: string
   certCritical: string
 }
@@ -189,7 +191,10 @@ const CreateTopologyEndpoint = ({
         path: editingEndpoint.tags?.[WEB_PORTAL_TAGS.path] ?? '',
         keyword: editingEndpoint.tags?.[WEB_PORTAL_TAGS.keyword] ?? '',
         jsonKey: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonKey] ?? '',
-        jsonValue: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonValue] ?? '',
+        // the stored value is either a plain string or a json array string
+        jsonValues: parseJsonValues(
+          editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonValue],
+        ),
         // fall back to the defaults when the endpoint has no (or an empty) value stored
         certWarning:
           editingEndpoint.tags?.[CERTIFICATE_TAGS.warning] ||
@@ -213,7 +218,7 @@ const CreateTopologyEndpoint = ({
       path: '',
       keyword: '',
       jsonKey: '',
-      jsonValue: '',
+      jsonValues: [],
       certWarning: CERTIFICATE_DEFAULTS.warning,
       certCritical: CERTIFICATE_DEFAULTS.critical,
     }
@@ -297,9 +302,8 @@ const CreateTopologyEndpoint = ({
     setErrors((prev) => ({ ...prev, jsonKey: '' }))
   }
 
-  const handleJsonValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target
-    setFormData((prev) => ({ ...prev, jsonValue: value }))
+  const handleJsonValuesChange = (jsonValues: string[]) => {
+    setFormData((prev) => ({ ...prev, jsonValues }))
     setErrors((prev) => ({ ...prev, jsonKey: '' }))
   }
 
@@ -441,8 +445,12 @@ const CreateTopologyEndpoint = ({
       }
     }
 
-    // an expected value is meaningless without the key it belongs to
-    if (isApi && formData.jsonValue.trim() && !formData.jsonKey.trim()) {
+    // expected values are meaningless without the key they belong to
+    if (
+      isApi &&
+      cleanJsonValues(formData.jsonValues).length > 0 &&
+      !formData.jsonKey.trim()
+    ) {
       newErrors.jsonKey = 'A JSON key is required when an expected value is set'
       hasError = true
     }
@@ -528,7 +536,7 @@ const CreateTopologyEndpoint = ({
           ? buildApiAdvancedTags(
               trimmedUrl,
               formData.jsonKey,
-              formData.jsonValue,
+              formData.jsonValues,
             )
           : {}),
         info_ID: resolvedInfoId,
@@ -824,20 +832,21 @@ const CreateTopologyEndpoint = ({
                     </div>
 
                     <div className="flex flex-col">
-                      <label className={labelClass}>Expected value</label>
-                      <input
-                        type="text"
-                        value={formData.jsonValue}
-                        onChange={handleJsonValueChange}
-                        placeholder="e.g. OK"
+                      <label className={labelClass}>Expected values</label>
+                      <LabelsInput
+                        tags={formData.jsonValues}
+                        onChange={handleJsonValuesChange}
                       />
+                      <p className="text-xs text-muted mt-1">
+                        Press 'Enter' to add a value
+                      </p>
                     </div>
                   </div>
                   <p className="text-xs text-muted">
                     The JSON key can be a nested key path, with each level
                     separated by a dot (e.g. <code>data.health.status</code>).
-                    If an expected value is set, the value at that path must
-                    match it.
+                    If expected values are set, the value at that path must
+                    match one of them.
                   </p>
                 </>
               )}
