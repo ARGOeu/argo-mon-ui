@@ -34,6 +34,14 @@ import {
   isApiService,
   buildApiAdvancedTags,
 } from './utils/apiAdvancedConfig'
+import {
+  CERTIFICATE_TAGS,
+  CERTIFICATE_TAG_KEYS,
+  CERTIFICATE_DEFAULTS,
+  sanitizeDays,
+  validateCertificateThresholds,
+  buildCertificateTags,
+} from './utils/certAdvancedConfig'
 import NotificationsSection from './NotificationsSection'
 import GroupSelector from './GroupSelector'
 import LabelsInput from './LabelsInput'
@@ -47,6 +55,8 @@ const sectionClass =
 const sectionContentClass =
   'min-w-0 bg-surface-muted border border-line rounded-lg px-5 py-3 flex flex-col gap-2'
 const labelClass = 'text-sm font-medium text-body mb-1'
+const errorInputClass =
+  '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
 
 const today = new Date().toISOString().split('T')[0]
 
@@ -63,7 +73,11 @@ const hasUrlPartsConfig = (service: string) =>
 
 // tags managed by the advanced configuration section, hidden from metadata
 const ADVANCED_TAG_KEYS: string[] = Array.from(
-  new Set([...WEB_PORTAL_TAG_KEYS, ...API_ADVANCED_TAG_KEYS]),
+  new Set([
+    ...WEB_PORTAL_TAG_KEYS,
+    ...API_ADVANCED_TAG_KEYS,
+    ...CERTIFICATE_TAG_KEYS,
+  ]),
 )
 
 interface FormData {
@@ -81,6 +95,8 @@ interface FormData {
   keyword: string
   jsonKey: string
   jsonValue: string
+  certWarning: string
+  certCritical: string
 }
 
 interface FormErrors {
@@ -90,6 +106,8 @@ interface FormErrors {
   contacts: string[]
   port: string
   jsonKey: string
+  certWarning: string
+  certCritical: string
 }
 
 interface CreateTopologyEndpointProps {
@@ -172,6 +190,13 @@ const CreateTopologyEndpoint = ({
         keyword: editingEndpoint.tags?.[WEB_PORTAL_TAGS.keyword] ?? '',
         jsonKey: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonKey] ?? '',
         jsonValue: editingEndpoint.tags?.[API_ADVANCED_TAGS.jsonValue] ?? '',
+        // fall back to the defaults when the endpoint has no (or an empty) value stored
+        certWarning:
+          editingEndpoint.tags?.[CERTIFICATE_TAGS.warning] ||
+          CERTIFICATE_DEFAULTS.warning,
+        certCritical:
+          editingEndpoint.tags?.[CERTIFICATE_TAGS.critical] ||
+          CERTIFICATE_DEFAULTS.critical,
       }
     }
     return {
@@ -189,6 +214,8 @@ const CreateTopologyEndpoint = ({
       keyword: '',
       jsonKey: '',
       jsonValue: '',
+      certWarning: CERTIFICATE_DEFAULTS.warning,
+      certCritical: CERTIFICATE_DEFAULTS.critical,
     }
   })
 
@@ -199,6 +226,8 @@ const CreateTopologyEndpoint = ({
     contacts: [''],
     port: '',
     jsonKey: '',
+    certWarning: '',
+    certCritical: '',
   })
 
   useEffect(() => {
@@ -274,6 +303,15 @@ const CreateTopologyEndpoint = ({
     setErrors((prev) => ({ ...prev, jsonKey: '' }))
   }
 
+  // both certificate errors are cleared together because they are validated against each other
+  const handleCertificateDaysChange =
+    (field: 'certWarning' | 'certCritical') =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = sanitizeDays(e.target.value)
+      setFormData((prev) => ({ ...prev, [field]: value }))
+      setErrors((prev) => ({ ...prev, certWarning: '', certCritical: '' }))
+    }
+
   const handleContactChange = (index: number, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -318,6 +356,8 @@ const CreateTopologyEndpoint = ({
       contacts: formData.contacts.map(() => ''),
       port: '',
       jsonKey: '',
+      certWarning: '',
+      certCritical: '',
     }
 
     let hasError = false
@@ -407,6 +447,19 @@ const CreateTopologyEndpoint = ({
       hasError = true
     }
 
+    // certificate expiration thresholds are shared between webportal and api
+    if (hasUrlParts) {
+      const certErrors = validateCertificateThresholds(
+        formData.certWarning,
+        formData.certCritical,
+      )
+      if (certErrors.warning || certErrors.critical) {
+        newErrors.certWarning = certErrors.warning
+        newErrors.certCritical = certErrors.critical
+        hasError = true
+      }
+    }
+
     if (formData.notificationsEnabled) {
       const contactErrors = getContactValidationErrors(formData.contacts, true)
       if (contactErrors.some((error) => !!error)) {
@@ -455,13 +508,17 @@ const CreateTopologyEndpoint = ({
             .filter((label) => label.key.trim())
             .map((label) => [label.key.trim(), label.value.trim()]),
         ),
-        // port and path are shared between webportal and api
+        // port, path and certificate thresholds are shared between webportal and api
         ...(hasUrlParts
           ? {
               ...(explicitPort ? { [WEB_PORTAL_TAGS.port]: explicitPort } : {}),
               ...(formData.path.trim()
                 ? { [WEB_PORTAL_TAGS.path]: formData.path.trim() }
                 : {}),
+              ...buildCertificateTags(
+                formData.certWarning,
+                formData.certCritical,
+              ),
             }
           : {}),
         ...(isWebPortal && formData.keyword.trim()
@@ -648,11 +705,7 @@ const CreateTopologyEndpoint = ({
               value={formData.url}
               onChange={handleUrlChange}
               placeholder="Enter the endpoint URL (e.g. https://example.com/path)"
-              className={
-                errors.url
-                  ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
-                  : ''
-              }
+              className={errors.url ? errorInputClass : ''}
             />
             {errors.url && (
               <span className="text-xs text-red-500 mt-1">{errors.url}</span>
@@ -708,11 +761,7 @@ const CreateTopologyEndpoint = ({
                     value={formData.port}
                     onChange={handlePortChange}
                     placeholder="e.g. 443"
-                    className={
-                      errors.port
-                        ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
-                        : ''
-                    }
+                    className={errors.port ? errorInputClass : ''}
                   />
                   {errors.port && (
                     <span className="text-xs text-red-500 mt-1">
@@ -765,11 +814,7 @@ const CreateTopologyEndpoint = ({
                         value={formData.jsonKey}
                         onChange={handleJsonKeyChange}
                         placeholder="e.g. data or data.health.status"
-                        className={
-                          errors.jsonKey
-                            ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/10'
-                            : ''
-                        }
+                        className={errors.jsonKey ? errorInputClass : ''}
                       />
                       {errors.jsonKey && (
                         <span className="text-xs text-red-500 mt-1">
@@ -796,6 +841,54 @@ const CreateTopologyEndpoint = ({
                   </p>
                 </>
               )}
+
+              {/* Certificate expiration thresholds - shared by webportal and api */}
+              <div className="flex flex-col gap-2 border-t border-line pt-3 mt-1">
+                <p className="text-sm font-medium text-body">
+                  Certificate expiration
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex flex-col">
+                    <label className={labelClass}>Warning (days)</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.certWarning}
+                      onChange={handleCertificateDaysChange('certWarning')}
+                      placeholder={`e.g. ${CERTIFICATE_DEFAULTS.warning}`}
+                      className={errors.certWarning ? errorInputClass : ''}
+                    />
+                    {errors.certWarning && (
+                      <span className="text-xs text-red-500 mt-1">
+                        {errors.certWarning}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col">
+                    <label className={labelClass}>Critical (days)</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.certCritical}
+                      onChange={handleCertificateDaysChange('certCritical')}
+                      placeholder={`e.g. ${CERTIFICATE_DEFAULTS.critical}`}
+                      className={errors.certCritical ? errorInputClass : ''}
+                    />
+                    {errors.certCritical && (
+                      <span className="text-xs text-red-500 mt-1">
+                        {errors.certCritical}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-muted">
+                  Raise a warning or critical status when the certificate
+                  expires within the given number of days (defaults:{' '}
+                  {CERTIFICATE_DEFAULTS.warning} and{' '}
+                  {CERTIFICATE_DEFAULTS.critical}).
+                </p>
+              </div>
             </div>
           )}
         </div>
