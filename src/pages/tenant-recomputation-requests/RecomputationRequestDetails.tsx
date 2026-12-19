@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGetRecomputationRequest } from '@/hooks/useRecomputationRequests'
 import { useGetTenantReports } from '@/hooks/useTenants'
 import { recomputationRequestStatusBadgeClass } from '@/utils/badges'
 import { isNotFoundError } from '@/utils/isNotFoundError'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import ErrorDisplay from '@/components/ErrorDisplay'
@@ -12,6 +12,7 @@ import NotFoundMessage from '@/components/NotFoundMessage'
 import PageHeader from '@/components/PageHeader'
 import { formatApiDateTime } from '@/pages/tenant-recomputations/utils/dateTimeText'
 import ChangeRequestStatusDialog from './ChangeRequestStatusDialog'
+import RequestCommentsCard from './RequestCommentsCard'
 import RequestSummaryCard from './RequestSummaryCard'
 import RequestTimelineCard from './RequestTimelineCard'
 import { useRequestPermissions } from './useRequestPermissions'
@@ -31,6 +32,14 @@ const RecomputationRequestDetails = () => {
     error,
   } = useGetRecomputationRequest(tenantId ?? '', requestId ?? '')
   const { data: reports } = useGetTenantReports(tenantId ?? '')
+  const { hash } = useLocation()
+  const isRequestLoaded = !!request
+
+  useEffect(() => {
+    if (hash === '#comments' && isRequestLoaded) {
+      document.getElementById('comments')?.scrollIntoView({ block: 'start' })
+    }
+  }, [hash, isRequestLoaded])
 
   const listPath = `/tenants/${tenantId}/recomputations/requests`
   const reportNames = (request?.report_ids ?? []).map(
@@ -98,6 +107,10 @@ const RecomputationRequestDetails = () => {
                 <RequestSummaryCard
                   request={request}
                   reportNames={reportNames}
+                />
+                <RequestCommentsCard
+                  tenantId={tenantId ?? ''}
+                  request={request}
                 />
               </div>
               <RequestTimelineCard request={request} />

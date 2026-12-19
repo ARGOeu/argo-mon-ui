@@ -1,6 +1,8 @@
 import type {
   RecomputationRequest,
   RecomputationRequestBody,
+  RecomputationRequestComment,
+  RecomputationRequestCommentBody,
   RecomputationRequestSortField,
   RecomputationRequestStatusBody,
   RecomputationRequestStatusResponse,
@@ -154,6 +156,95 @@ export const updateRecomputationRequestStatus = async (
   }
 
   return response.json()
+}
+
+export const createRecomputationRequestComment = async (
+  tenantId: string,
+  requestId: string,
+  data: RecomputationRequestCommentBody,
+  token: string,
+): Promise<RecomputationRequestComment> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/requests/${requestId}/comments`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    const error = new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    ) as Error & { errors?: string[] }
+    error.errors = errorData.errors || []
+    throw error
+  }
+
+  return response.json()
+}
+
+export const updateRecomputationRequestComment = async (
+  tenantId: string,
+  requestId: string,
+  commentId: string,
+  data: RecomputationRequestCommentBody,
+  token: string,
+): Promise<RecomputationRequestComment> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/requests/${requestId}/comments/${commentId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    const error = new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    ) as Error & { errors?: string[] }
+    error.errors = errorData.errors || []
+    throw error
+  }
+
+  return response.json()
+}
+
+export const deleteRecomputationRequestComment = async (
+  tenantId: string,
+  requestId: string,
+  commentId: string,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/requests/${requestId}/comments/${commentId}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { message?: string } = await response.json().catch(() => ({}))
+  return body.message ?? ''
 }
 
 export const deleteRecomputationRequest = async (
