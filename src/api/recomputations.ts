@@ -96,8 +96,7 @@ export const fetchRecomputation = async (
     throw error
   }
 
-  const body: { data: Recomputation } = await response.json()
-  return body.data
+  return response.json()
 }
 
 export const fetchRecomputationStatuses = async (
@@ -221,6 +220,63 @@ export const deleteRecomputation = async (
 ): Promise<string> => {
   const response = await fetch(
     `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { message?: string } = await response.json()
+  return body.message ?? ''
+}
+
+export const linkRecomputationRequest = async (
+  tenantId: string,
+  recomputationId: string,
+  requestId: string,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}/requests`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ recomputation_request_id: requestId }),
+    },
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(
+      errorData.message || `HTTP error! status: ${response.status}`,
+    )
+  }
+
+  const body: { message?: string } = await response.json()
+  return body.message ?? ''
+}
+
+export const unlinkRecomputationRequest = async (
+  tenantId: string,
+  recomputationId: string,
+  requestId: string,
+  token: string,
+): Promise<string> => {
+  const response = await fetch(
+    `${BACKEND_API}/v1/tenants/${tenantId}/recomputation/definitions/${recomputationId}/requests/${requestId}`,
     {
       method: 'DELETE',
       headers: {

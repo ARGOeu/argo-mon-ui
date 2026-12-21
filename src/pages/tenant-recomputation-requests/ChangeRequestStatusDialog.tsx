@@ -86,6 +86,7 @@ const ChangeRequestStatusDialog = ({
   return (
     <ConfirmDialog
       isOpen
+      size="sm"
       title="Change Request Status"
       message={
         <div className="flex flex-col gap-3">
@@ -93,7 +94,7 @@ const ChangeRequestStatusDialog = ({
             <legend className="mb-2 text-base font-medium text-body">
               New status
             </legend>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-2">
               {orderedRequestStatuses.map((status) => (
                 <StatusOption
                   key={status}

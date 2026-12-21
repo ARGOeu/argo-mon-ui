@@ -1,13 +1,20 @@
+import { useAuth } from '@/auth/useAuth'
 import Badge from '@/components/Badge'
 import Card from '@/components/Card'
+import ClampedText from '@/components/ClampedText'
 import DetailField from '@/pages/tenant-recomputations/DetailField'
 import { formatApiDateTime } from '@/pages/tenant-recomputations/utils/dateTimeText'
 import { getItemLabel, toItemKey } from './utils/affectedItems'
+import LinkedRecomputations from './LinkedRecomputations'
+import ShowMoreList from './ShowMoreList'
 import { formatPeriodDuration } from './utils/duration'
 import type { ReactNode } from 'react'
 import type { RecomputationRequest } from '@/types/recomputationRequests'
 
+const collapsedChipCount = 10
+
 interface RequestSummaryCardProps {
+  tenantId: string
   request: RecomputationRequest
   reportNames: string[]
 }
@@ -21,25 +28,32 @@ const ChipList = ({ items, emptyText }: ChipListProps): ReactNode =>
   items.length === 0 ? (
     <span className="text-muted">{emptyText}</span>
   ) : (
-    <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
-      {items.map((item) => (
+    <ShowMoreList
+      items={items.map((item) => (
         <Badge
           key={item}
           size="sm"
-          className="max-w-full bg-white border border-line text-body"
+          className="max-w-full bg-surface-strong text-body"
         >
           <span className="truncate" title={item}>
             {item}
           </span>
         </Badge>
       ))}
-    </div>
+      collapsedCount={collapsedChipCount}
+    >
+      {(visibleItems) => (
+        <div className="flex flex-wrap gap-2">{visibleItems}</div>
+      )}
+    </ShowMoreList>
   )
 
 const RequestSummaryCard = ({
+  tenantId,
   request,
   reportNames,
 }: RequestSummaryCardProps) => {
+  const { isSuperAdmin } = useAuth()
   const duration = formatPeriodDuration(
     request.period_start,
     request.period_end,
@@ -54,28 +68,42 @@ const RequestSummaryCard = ({
 
   return (
     <Card>
-      <section className="flex flex-col gap-2 px-6 pt-4 pb-5">
-        <DetailField label="Problem description" multiline>
-          {request.description}
+      <section className="flex flex-col gap-3 px-6 pt-5 pb-6">
+        <DetailField label="Problem description">
+          <ClampedText
+            text={request.description}
+            lines={4}
+            className="whitespace-pre-wrap"
+          />
         </DetailField>
         <DetailField label="Reports">
           <ChipList items={reportNames} emptyText="No reports" />
         </DetailField>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <DetailField label="Period start (UTC)">
-            {formatApiDateTime(request.period_start)}
-          </DetailField>
-          <DetailField label="Period end (UTC)">
-            {formatApiDateTime(request.period_end)}
-          </DetailField>
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+            <DetailField label="Period start (UTC)">
+              {formatApiDateTime(request.period_start)}
+            </DetailField>
+            <DetailField label="Period end (UTC)">
+              {formatApiDateTime(request.period_end)}
+            </DetailField>
+          </div>
+          {duration && (
+            <p className="text-xs text-muted">Duration: {duration}</p>
+          )}
         </div>
-        {duration && (
-          <p className="text-xs text-muted -mt-1">Duration: {duration}</p>
-        )}
         <DetailField label="Affected services and hostnames">
           <ChipList items={affectedItemLabels} emptyText="None" />
         </DetailField>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        {isSuperAdmin && (
+          <DetailField label="Associated recomputations">
+            <LinkedRecomputations
+              tenantId={tenantId}
+              recomputationIds={request.recomputation_definition_ids ?? []}
+            />
+          </DetailField>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
           <DetailField label="Requester name">
             {request.requester_name}
           </DetailField>
@@ -83,7 +111,7 @@ const RequestSummaryCard = ({
             {request.requester_email}
           </DetailField>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
           <DetailField label="Submitted (UTC)">
             {formatApiDateTime(request.created_at)}
           </DetailField>

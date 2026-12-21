@@ -28,6 +28,7 @@ export type RecomputationFormData = {
   reason: string
   requester_name: string
   requester_email: string
+  recomputation_request_id: string
 }
 
 export type RecomputationFormErrors = Partial<
@@ -254,6 +255,7 @@ export const recomputationToFormData = (
   reason: recomputation.reason,
   requester_name: recomputation.requester_name,
   requester_email: recomputation.requester_email,
+  recomputation_request_id: recomputation.recomputation_request_id ?? '',
 })
 
 export const getSavedCategories = (

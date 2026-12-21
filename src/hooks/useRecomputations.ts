@@ -12,6 +12,8 @@ import {
   fetchRecomputationElements,
   fetchRecomputations,
   fetchRecomputationStatuses,
+  linkRecomputationRequest,
+  unlinkRecomputationRequest,
   updateRecomputation,
   updateRecomputationStatus,
 } from '@/api/recomputations'
@@ -133,6 +135,34 @@ export const useGetRecomputation = (
     },
     retry: false,
     enabled: enabled && !!token && !!tenantId && !!recomputationId,
+  })
+}
+
+export const useGetRecomputationsByIds = (
+  tenantId: string,
+  recomputationIds: string[],
+  enabled: boolean = true,
+) => {
+  const { token } = useAuth()
+
+  return useQueries({
+    queries: recomputationIds.map((recomputationId) => ({
+      queryKey: ['recomputation', tenantId, recomputationId],
+      queryFn: () => {
+        if (!token) {
+          throw new Error('No authentication token available')
+        }
+        if (!tenantId) {
+          throw new Error('Tenant ID is required')
+        }
+        if (!recomputationId) {
+          throw new Error('Recomputation ID is required')
+        }
+        return fetchRecomputation(tenantId, recomputationId, token)
+      },
+      retry: false,
+      enabled: enabled && !!token && !!tenantId && !!recomputationId,
+    })),
   })
 }
 
@@ -310,6 +340,110 @@ export const useDeleteRecomputationMutation = () => {
     },
     onError: (error) => {
       console.error('Recomputation delete error:', error)
+    },
+  })
+}
+
+export const useLinkRecomputationRequestMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    { tenantId: string; recomputationId: string; requestId: string }
+  >({
+    mutationFn: ({
+      tenantId,
+      recomputationId,
+      requestId,
+    }: {
+      tenantId: string
+      recomputationId: string
+      requestId: string
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      if (!requestId) {
+        throw new Error('Request ID is required')
+      }
+      return linkRecomputationRequest(
+        tenantId,
+        recomputationId,
+        requestId,
+        token,
+      )
+    },
+    onSuccess: (_, { tenantId, recomputationId, requestId }) => {
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation', tenantId, recomputationId],
+      })
+      queryClient.invalidateQueries({ queryKey: ['recomputation-requests'] })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-request', tenantId, requestId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation request link error:', error)
+    },
+  })
+}
+
+export const useUnlinkRecomputationRequestMutation = () => {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+
+  return useMutation<
+    string,
+    Error,
+    { tenantId: string; recomputationId: string; requestId: string }
+  >({
+    mutationFn: ({
+      tenantId,
+      recomputationId,
+      requestId,
+    }: {
+      tenantId: string
+      recomputationId: string
+      requestId: string
+    }) => {
+      if (!token) {
+        throw new Error('No authentication token available')
+      }
+      if (!tenantId) {
+        throw new Error('Tenant ID is required')
+      }
+      if (!recomputationId) {
+        throw new Error('Recomputation ID is required')
+      }
+      if (!requestId) {
+        throw new Error('Request ID is required')
+      }
+      return unlinkRecomputationRequest(
+        tenantId,
+        recomputationId,
+        requestId,
+        token,
+      )
+    },
+    onSuccess: (_, { tenantId, recomputationId, requestId }) => {
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation', tenantId, recomputationId],
+      })
+      queryClient.invalidateQueries({ queryKey: ['recomputation-requests'] })
+      queryClient.invalidateQueries({
+        queryKey: ['recomputation-request', tenantId, requestId],
+      })
+    },
+    onError: (error) => {
+      console.error('Recomputation request unlink error:', error)
     },
   })
 }

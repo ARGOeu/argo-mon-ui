@@ -3,10 +3,17 @@ import { XMarkIcon } from '@heroicons/react/16/solid'
 import Button from '@/components/Button'
 import LoadingSpinner from '@/components/LoadingSpinner'
 
+const widthClasses = {
+  sm: 'max-w-[26rem]',
+  md: 'max-w-[30rem]',
+  lg: 'max-w-xl',
+}
+
 type ConfirmDialogProps = {
   isOpen: boolean
   title: string
   message: string | React.ReactNode
+  size?: keyof typeof widthClasses
   confirmLabel?: string
   cancelLabel?: string
   typeToConfirm?: string
@@ -22,6 +29,7 @@ const ConfirmDialog = ({
   isOpen,
   title,
   message,
+  size = 'md',
   confirmLabel = 'Yes',
   cancelLabel = 'No',
   typeToConfirm,
@@ -50,7 +58,7 @@ const ConfirmDialog = ({
       onClick={closeOnClickOutside && !isPending ? onCancel : undefined}
     >
       <div
-        className="bg-white rounded-lg shadow-xl max-w-[30rem] w-full overflow-hidden mb-32"
+        className={`bg-white rounded-lg shadow-xl ${widthClasses[size]} w-full overflow-hidden mb-32 flex flex-col max-h-[calc(100%-8rem)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-line">
@@ -65,7 +73,7 @@ const ConfirmDialog = ({
           </button>
         </div>
 
-        <div className="px-5 py-3">
+        <div className="px-5 py-3 overflow-y-auto overflow-x-hidden">
           {typeof message === 'string' ? (
             <p className="text-base text-muted leading-relaxed overflow-hidden text-ellipsis">
               {message}

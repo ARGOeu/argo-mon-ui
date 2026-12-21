@@ -71,6 +71,7 @@ export type RecomputationRequest = RecomputationRequestBody & {
   status: RecomputationRequestStatus
   comments: RecomputationRequestComment[]
   activities: RecomputationRequestActivity[]
+  recomputation_definition_ids?: string[]
   created_by: string
   created_at: string
   updated_by: string | null

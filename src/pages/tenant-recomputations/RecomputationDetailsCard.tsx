@@ -14,6 +14,9 @@ interface RecomputationDetailsCardProps {
   reportOptions: SelectOption[]
   isReportsLoading: boolean
   reportsError?: Error | null
+  requestOptions: SelectOption[]
+  isRequestsLoading: boolean
+  requestsError?: Error | null
   onFieldChange: (name: keyof RecomputationFormData, value: string) => void
   onReportChange: (value: string) => void
 }
@@ -26,6 +29,8 @@ interface RequiredFieldProps {
 }
 
 const labelClass = 'text-sm font-medium text-body mb-1'
+
+const noRequestOption: SelectOption = { value: '', label: 'No request' }
 
 const RequiredField = ({ id, label, error, children }: RequiredFieldProps) => (
   <div className="flex flex-col">
@@ -43,6 +48,9 @@ const RecomputationDetailsCard = ({
   reportOptions,
   isReportsLoading,
   reportsError,
+  requestOptions,
+  isRequestsLoading,
+  requestsError,
   onFieldChange,
   onReportChange,
 }: RecomputationDetailsCardProps) => {
@@ -162,6 +170,27 @@ const RecomputationDetailsCard = ({
               />
             </RequiredField>
           </div>
+        </div>
+
+        <div className="flex flex-col">
+          <label className={labelClass}>Associated request</label>
+          <SelectDropdown
+            value={formData.recomputation_request_id}
+            onChange={(value) =>
+              onFieldChange('recomputation_request_id', value)
+            }
+            options={[noRequestOption, ...requestOptions]}
+            placeholder={
+              isRequestsLoading ? 'Loading requests...' : 'No request'
+            }
+            disabled={isRequestsLoading}
+            searchable
+          />
+          {requestsError && (
+            <p className="text-red-600 text-sm mt-1">
+              Could not load the requests: {requestsError.message}
+            </p>
+          )}
         </div>
       </section>
     </Card>
