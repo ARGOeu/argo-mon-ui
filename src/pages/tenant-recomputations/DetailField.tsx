@@ -3,20 +3,12 @@ import type { ReactNode } from 'react'
 interface DetailFieldProps {
   label: string
   children?: ReactNode
-  multiline?: boolean
 }
-const DetailField = ({
-  label,
-  children,
-  multiline = false,
-}: DetailFieldProps) => (
-  <div className="flex flex-col min-w-0">
-    <div className="text-sm font-medium text-body mb-1">{label}</div>
-    <div
-      className={`px-3 py-1.5 min-h-8.5 text-sm text-body bg-surface-strong border border-line-strong rounded-md break-words ${
-        multiline ? 'max-h-18.5 overflow-y-auto whitespace-pre-wrap' : ''
-      }`}
-    >
+
+const DetailField = ({ label, children }: DetailFieldProps) => (
+  <div className="flex flex-col gap-0.5 min-w-0">
+    <div className="text-sm text-muted">{label}</div>
+    <div className="min-h-5 text-sm text-foreground break-words">
       {children}
     </div>
   </div>

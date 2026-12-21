@@ -86,6 +86,7 @@ const ChangeStatusDialog = ({
   return (
     <ConfirmDialog
       isOpen
+      size="sm"
       title="Change Recomputation Status"
       message={
         <div className="flex flex-col gap-3">

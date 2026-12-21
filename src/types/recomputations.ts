@@ -88,6 +88,7 @@ export type Recomputation = {
   status: RecomputationStatus
   timestamp: string
   history: RecomputationHistoryItem[] | null
+  recomputation_request_id?: string | null
 }
 
 export type RecomputationsResponse = {

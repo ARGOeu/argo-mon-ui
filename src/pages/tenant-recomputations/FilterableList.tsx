@@ -2,7 +2,7 @@ import { useState } from 'react'
 import SearchInput from '@/components/SearchInput'
 import type { ReactNode } from 'react'
 
-const previewCount = 12
+const collapsedCount = 10
 
 interface FilterableRow {
   text: string
@@ -18,13 +18,13 @@ const FilterableList = ({ rows, children }: FilterableListProps) => {
   const [query, setQuery] = useState('')
   const [isExpanded, setIsExpanded] = useState(false)
 
-  const isLong = rows.length > previewCount
+  const isLong = rows.length > collapsedCount
   const normalizedQuery = query.trim().toLowerCase()
   const matches = normalizedQuery
     ? rows.filter((row) => row.text.toLowerCase().includes(normalizedQuery))
     : rows
   const visibleRows =
-    isExpanded || normalizedQuery ? matches : matches.slice(0, previewCount)
+    isExpanded || normalizedQuery ? matches : matches.slice(0, collapsedCount)
 
   return (
     <div className="flex flex-col gap-2">

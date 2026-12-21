@@ -105,6 +105,7 @@ const RecomputationRequestDetails = () => {
             <div className="flex flex-col xl:flex-row xl:items-start gap-6 @7xl:gap-12 @[84rem]:gap-16 @[90rem]:gap-24">
               <div className="flex flex-col gap-5 flex-1 min-w-0">
                 <RequestSummaryCard
+                  tenantId={tenantId ?? ''}
                   request={request}
                   reportNames={reportNames}
                 />

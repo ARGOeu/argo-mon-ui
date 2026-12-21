@@ -4,8 +4,11 @@ import {
   useCreateRecomputationMutation,
   useGetRecomputation,
   useGetRecomputationElements,
+  useLinkRecomputationRequestMutation,
+  useUnlinkRecomputationRequestMutation,
   useUpdateRecomputationMutation,
 } from '@/hooks/useRecomputations'
+import { useGetRecomputationRequests } from '@/hooks/useRecomputationRequests'
 import { useGetTenantReports } from '@/hooks/useTenants'
 import { useAuth } from '@/auth/useAuth'
 import { toast } from 'sonner'
@@ -26,6 +29,7 @@ import RecomputationDetailsCard from './RecomputationDetailsCard'
 import RequestBodyPanel from './RequestBodyPanel'
 import StatusOverridesCard from './StatusOverridesCard'
 import { getTodayPeriod } from './utils/recomputationDates'
+import { getRequestLabel } from './utils/requestLabel'
 import {
   setSelectionField,
   countFilledFields,
@@ -65,6 +69,8 @@ import type {
 } from '@/types/recomputations'
 
 const emptyElements: RecomputationElement[] = []
+
+const maxRequestOptions = 100
 
 const reportBoundItems: Record<AdjustmentCategory | '', string> = {
   overrides: 'status changes',
@@ -110,6 +116,7 @@ const CreateRecomputation = () => {
       reason: '',
       requester_name: '',
       requester_email: '',
+      recomputation_request_id: '',
     }
   })
   const [errors, setErrors] = useState<RecomputationFormErrors>({})
@@ -148,9 +155,21 @@ const CreateRecomputation = () => {
   const elements = elementsData ?? emptyElements
   const groupNames = useMemo(() => getGroups(elements), [elements])
 
+  const {
+    data: requestsData,
+    isLoading: isRequestsLoading,
+    error: requestsError,
+  } = useGetRecomputationRequests(tenantId ?? '', 1, maxRequestOptions)
+
   const createMutation = useCreateRecomputationMutation()
   const updateMutation = useUpdateRecomputationMutation()
-  const isSaving = createMutation.isPending || updateMutation.isPending
+  const linkMutation = useLinkRecomputationRequestMutation()
+  const unlinkMutation = useUnlinkRecomputationRequestMutation()
+  const isSaving =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    linkMutation.isPending ||
+    unlinkMutation.isPending
 
   useEffect(() => {
     if (isEditMode || !profile) {
@@ -211,6 +230,25 @@ const CreateRecomputation = () => {
     !reportOptions.some((option) => option.value === formData.report)
   ) {
     reportOptions.unshift({ value: formData.report, label: formData.report })
+  }
+
+  const requestOptions: SelectOption[] = (requestsData?.content ?? []).map(
+    (request) => ({
+      value: request.id,
+      label: getRequestLabel(request),
+    }),
+  )
+  if (
+    formData.recomputation_request_id &&
+    !isRequestsLoading &&
+    !requestOptions.some(
+      (option) => option.value === formData.recomputation_request_id,
+    )
+  ) {
+    requestOptions.unshift({
+      value: formData.recomputation_request_id,
+      label: formData.recomputation_request_id,
+    })
   }
 
   const canPickElements = elements.length > 0
@@ -382,6 +420,57 @@ const CreateRecomputation = () => {
     }
   }
 
+  const saveRequestLink = async (
+    savedRecomputationId: string,
+    previousRequestId: string,
+  ): Promise<boolean> => {
+    const nextRequestId = formData.recomputation_request_id
+    if (!tenantId || nextRequestId === previousRequestId) {
+      return true
+    }
+    try {
+      if (previousRequestId) {
+        await unlinkMutation.mutateAsync({
+          tenantId,
+          recomputationId: savedRecomputationId,
+          requestId: previousRequestId,
+        })
+      }
+      if (nextRequestId) {
+        await linkMutation.mutateAsync({
+          tenantId,
+          recomputationId: savedRecomputationId,
+          requestId: nextRequestId,
+        })
+      }
+      return true
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown error'
+      toast.error(
+        `The recomputation was saved, but its request link could not be saved: ${reason}`,
+      )
+      return false
+    }
+  }
+
+  const handleSaved = async (
+    savedRecomputationId: string,
+    previousRequestId: string,
+    successMessage: string,
+  ) => {
+    const isLinkSaved = await saveRequestLink(
+      savedRecomputationId,
+      previousRequestId,
+    )
+    isSubmittingRef.current = false
+    if (isLinkSaved) {
+      toast.success(successMessage)
+      navigate(listPath)
+    } else if (!isEditMode) {
+      navigate(`${listPath}/${savedRecomputationId}/edit`)
+    }
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -391,33 +480,32 @@ const CreateRecomputation = () => {
     isSubmittingRef.current = true
 
     if (isEditMode && recomputationId) {
+      const previousRequestId = recomputation?.recomputation_request_id ?? ''
       updateMutation.mutate(
         { tenantId, recomputationId, data: requestBody },
         {
-          onSettled: () => {
+          onSuccess: (message) =>
+            handleSaved(
+              recomputationId,
+              previousRequestId,
+              message || 'Recomputation updated successfully!',
+            ),
+          onError: (error: Error & { errors?: string[] }) => {
             isSubmittingRef.current = false
+            showSaveError(error, 'update')
           },
-          onSuccess: (message) => {
-            toast.success(message || 'Recomputation updated successfully!')
-            navigate(listPath)
-          },
-          onError: (error: Error & { errors?: string[] }) =>
-            showSaveError(error, 'update'),
         },
       )
     } else {
       createMutation.mutate(
         { tenantId, data: requestBody },
         {
-          onSettled: () => {
+          onSuccess: ({ id }) =>
+            handleSaved(id, '', 'Recomputation declared successfully!'),
+          onError: (error: Error & { errors?: string[] }) => {
             isSubmittingRef.current = false
+            showSaveError(error, 'declare')
           },
-          onSuccess: () => {
-            toast.success('Recomputation declared successfully!')
-            navigate(listPath)
-          },
-          onError: (error: Error & { errors?: string[] }) =>
-            showSaveError(error, 'declare'),
         },
       )
     }
@@ -522,6 +610,9 @@ const CreateRecomputation = () => {
                 reportOptions={reportOptions}
                 isReportsLoading={isReportsLoading}
                 reportsError={reportsError}
+                requestOptions={requestOptions}
+                isRequestsLoading={isRequestsLoading}
+                requestsError={requestsError}
                 onFieldChange={handleFieldChange}
                 onReportChange={handleReportChange}
               />
